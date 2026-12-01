@@ -3,11 +3,12 @@
 
 ## Table of Contents & Work Log Index
 
-- **Total Separate Work Sessions Logged:** 1
-- **Total Git Commits Created Across All Entries:** 1
+- **Total Separate Work Sessions Logged:** 2
+- **Total Git Commits Created Across All Entries:** 2
 
 | Entry # | Date & Time | Work / Change Title | Agent & Model | Commits Count & Hashes | Jump Link |
 | :---: | :---: | :--- | :--- | :--- | :---: |
+| Entry #2 | 2026-12-01T19:49:09Z | Auto-scale and vertically center logos for tall configs and support custom separator decrypt | Antigravity (agy) (Gemini 4 Neon (High)) | 1 Commit (`154fd08`) | [Jump to Entry #2](#entry-2) |
 | Entry #1 | 2026-12-01T19:44:21Z | Port fetch-logos to macOS with Apple pixelmark, native config, and test coverage | Antigravity (agy) (Gemini 4 Neon (High)) | 1 Commit (`38221ec`) | [Jump to Entry #1](#entry-1) |
 
 ---
@@ -72,5 +73,48 @@ Ported `fetch-logos` to macOS (Apple Silicon and Intel) while preserving every u
   - `fastfetch --config config/macos.jsonc --logo none --pipe true` — `16` lines rendered in `0.616s` with accurate Apple M4 CPU/GPU cores, RAM, APFS root usage, physical drives, and 4K display output.
   - `./install.sh` — installed `macos` payload to `~/.local/share/fetch-logos`, preserved previous Fastfetch config at `~/.config/fastfetch/config.jsonc.pre-fetch-logos.bak`, hooked `~/.zshrc`, and verified `fastfetch --pipe true` rendered the 15-line Apple pixel mark aligned beside the 16-line system info block.
 - **Breaking Changes / Side Effects:** None. All 4 Linux distros (`omarchy`, `arch`, `cachyos`, `nixos`) and all existing installer/theme invariants remain unchanged.
+
+---
+
+<a id="entry-2"></a>
+## [Entry #2] 2026-12-01T19:49:09Z — Auto-scale and vertically center logos for tall configs and support custom separator decrypt
+
+- **Date & Exact Timestamp:** `2026-12-01T19:49:09Z`
+- **Executed By Agent:** `Antigravity (agy)` | Model: `Gemini 4 Neon (High)`
+- **Category:** `Changed`
+- **Status:** `committed`
+- **Tier:** `full`
+- **Commits Made in This Specific Work:** `1 Commit (`154fd08`)`
+  - Commit `154fd08` (`2026-12-01T19:49:09Z`): `feat(pixelmark): auto-scale and vertically center logos for tall custom configs and decrypt separator lines`
+- **Files Touched Summary:** `3 files changed, 122 insertions(+), 34 deletions(-)`
+
+### 1. In-Depth Executive Summary of Work
+
+Upgraded `bin/pixelmark` so tall custom Fastfetch configurations (such as 30-line multi-section boxed workstation layouts) render with proportionally larger, vertically centered animated Kitty/Sixel logos and full value decrypt animations instead of a fixed 15-row top-aligned logo and static right-hand text. Standard 16-line shipped configs keep their exact original geometry (`15.3` rows, `top_pad=1`). Also fixed test isolation in two existing theme tests so a user's real `~/.config/fastfetch/palette.toml` never leaks into unit tests.
+
+### 2. Exhaustive Change-by-Change & File Breakdown
+
+- **`bin/pixelmark`** (`+86 / -40`):
+  - **Functions / Classes / Symbols Modified:** `_strip_ansi()`, `_split_decrypt_line()`, `_compute_logo_layout()`, `_sixel_decrypt()`.
+  - **Detailed Breakdown of Changes:** Extracted `_compute_logo_layout()` to auto-scale logo height up to `24.0` rows when `len(raw_lines) > 18` (with `PIXELMARK_LOGO_ROWS` env override and terminal-width clamping) and vertically center the logo via `top_pad = max(1, (n_total - logo_rows) // 2)`. Added `_split_decrypt_line()` so configs using `▸ ` or `: ` separators without `G_JUMP` cursor codes animate their values, progress bars (`━─`), and color dots (`●`) cleanly while keeping box borders static. Added proportional `row_step` and `char_step` pacing so 30-line configs finish decrypting briskly in ~2s.
+  - **Reason & Technical Impact:** Preserves full user-authored Fastfetch layouts (temps, bars, storage pools, LAN telemetry) with a ~57% larger, centered animated logo.
+
+- **`tests/test_suite.py`** (`+35 / -10`):
+  - **Functions / Classes / Symbols Modified:** `test_minimal_palette_toml_avoids_gray_bleed_and_parses_tolerant`, `test_legacy_quirky_colors_toml_syntax`, `test_tall_config_logo_scaling_and_separator_decrypt_split`.
+  - **Detailed Breakdown of Changes:** Isolated `os.environ["HOME"]` to temp directories in the two `colors.toml` theme tests to prevent `~/.config/fastfetch/palette.toml` leakage; added unit coverage for short vs tall layout sizing, `PIXELMARK_LOGO_ROWS` override, and `▸ ` vs border line splitting.
+  - **Reason & Technical Impact:** Ensures deterministic test runs regardless of developer `~/.config/fastfetch/palette.toml` state and locks in tall-config layout regressions.
+
+- **`README.md`** (`+1 / -0`):
+  - **Functions / Classes / Symbols Modified:** Environment overrides section.
+  - **Detailed Breakdown of Changes:** Documented `PIXELMARK_LOGO_ROWS=N`.
+  - **Reason & Technical Impact:** Exposes manual logo height tuning for custom configs.
+
+### 3. Verification & System Impact
+
+- **Tests & Commands Run:**
+  - `python3 -B -m unittest -v tests/test_suite.py` — `Ran 30 tests in 5.486s — OK`.
+  - Layout verification on 30-line custom macOS config — `img_px=480px (~24 rows), top_pad=3, text_col=55, total_rows=30`.
+  - `./install.sh` — updated `~/.local/share/fetch-logos/bin/pixelmark` while preserving locally customized `~/.config/fastfetch/config.jsonc`.
+- **Breaking Changes / Side Effects:** None. Standard 16-line distro configs retain identical 15-row geometry and timing.
 
 ---
