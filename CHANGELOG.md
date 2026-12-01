@@ -3,11 +3,12 @@
 
 ## Table of Contents & Work Log Index
 
-- **Total Separate Work Sessions Logged:** 2
-- **Total Git Commits Created Across All Entries:** 2
+- **Total Separate Work Sessions Logged:** 3
+- **Total Git Commits Created Across All Entries:** 3
 
 | Entry # | Date & Time | Work / Change Title | Agent & Model | Commits Count & Hashes | Jump Link |
 | :---: | :---: | :--- | :--- | :--- | :---: |
+| Entry #3 | 2026-12-01T19:52:28Z | Add macOS preview screenshot and rewrite README with upstream fork attribution and macOS guides | Antigravity (agy) (Gemini 4 Neon (High)) | 1 Commit (`8597e29`) | [Jump to Entry #3](#entry-3) |
 | Entry #2 | 2026-12-01T19:49:09Z | Auto-scale and vertically center logos for tall configs and support custom separator decrypt | Antigravity (agy) (Gemini 4 Neon (High)) | 1 Commit (`154fd08`) | [Jump to Entry #2](#entry-2) |
 | Entry #1 | 2026-12-01T19:44:21Z | Port fetch-logos to macOS with Apple pixelmark, native config, and test coverage | Antigravity (agy) (Gemini 4 Neon (High)) | 1 Commit (`38221ec`) | [Jump to Entry #1](#entry-1) |
 
@@ -116,5 +117,42 @@ Upgraded `bin/pixelmark` so tall custom Fastfetch configurations (such as 30-lin
   - Layout verification on 30-line custom macOS config — `img_px=480px (~24 rows), top_pad=3, text_col=55, total_rows=30`.
   - `./install.sh` — updated `~/.local/share/fetch-logos/bin/pixelmark` while preserving locally customized `~/.config/fastfetch/config.jsonc`.
 - **Breaking Changes / Side Effects:** None. Standard 16-line distro configs retain identical 15-row geometry and timing.
+
+---
+
+<a id="entry-3"></a>
+## [Entry #3] 2026-12-01T19:52:28Z — Add macOS preview screenshot and rewrite README with upstream fork attribution and macOS guides
+
+- **Date & Exact Timestamp:** `2026-12-01T19:52:28Z`
+- **Executed By Agent:** `Antigravity (agy)` | Model: `Gemini 4 Neon (High)`
+- **Category:** `Changed`
+- **Status:** `committed`
+- **Tier:** `full`
+- **Commits Made in This Specific Work:** `1 Commit (`8597e29`)`
+  - Commit `8597e29` (`2026-12-01T19:52:28Z`): `docs(readme): credit upstream HANCORE-linux fork, add macOS install guide and showcase screenshot`
+- **Files Touched Summary:** `2 files changed, 100 insertions(+), 24 deletions(-)`
+
+### 1. In-Depth Executive Summary of Work
+
+Rewrote `README.md` and added a visually verified macOS terminal showcase screenshot (`assets/macos-preview.png`) so the GitHub repository (`Talhamehar007/fetch-logos`) clearly attributes upstream `HANCORE-linux/fetch-logos`, highlights all macOS fork additions, and provides end-to-end Homebrew installation, custom `palette.toml` theming, and custom Fastfetch config preservation instructions.
+
+### 2. Exhaustive Change-by-Change & File Breakdown
+
+- **`assets/macos-preview.png`** (`new binary file, ~296 KB`):
+  - **Functions / Classes / Symbols Modified:** New `1180x560` macOS Ghostty showcase PNG asset.
+  - **Detailed Breakdown of Changes:** Rendered using `bin/pixelmark`'s real `_theme_remap`, `_draw_distro_wordmark("MACOS")`, and `_draw_red_eyes` on `assets/cyber-samurai.png` with the cyan/blue/magenta palette alongside sanitized `config/macos.jsonc` output (zero personal hostnames, IPs, or local paths).
+  - **Reason & Technical Impact:** Gives GitHub visitors an immediate visual preview of the macOS Kitty-graphics rendering above the fold.
+
+- **`README.md`** (`+100 / -24`):
+  - **Functions / Classes / Symbols Modified:** Header, What This Fork Adds, Requirements, Quick Install, Keeping Custom Configs, Customizing Colors (`palette.toml`), Usage, Environment Overrides, Credits & License.
+  - **Detailed Breakdown of Changes:** Added explicit fork credit to `https://github.com/HANCORE-linux/fetch-logos` at top and bottom, embedded `assets/macos-preview.png`, updated clone URL to `https://github.com/Talhamehar007/fetch-logos.git`, added macOS Homebrew install steps, documented restoring and keeping custom Fastfetch configs, added a ready-to-paste `~/.config/fastfetch/palette.toml` block, and documented `PIXELMARK_LOGO_ROWS`.
+  - **Reason & Technical Impact:** Makes the fork self-documenting for macOS and Linux users while honoring upstream attribution.
+
+### 3. Verification & System Impact
+
+- **Tests & Commands Run:**
+  - `python3 -B -m unittest -v tests/test_suite.py` — `Ran 30 tests in 6.722s — OK`.
+  - Visual inspection of `assets/macos-preview.png` — verified clean alignment, color swatches, banner typography, and zero personal data.
+- **Breaking Changes / Side Effects:** None. Documentation and preview asset changes only.
 
 ---
