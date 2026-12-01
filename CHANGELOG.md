@@ -1,0 +1,76 @@
+<!-- changelog-schema: 2 -->
+# Detailed Changelog
+
+## Table of Contents & Work Log Index
+
+- **Total Separate Work Sessions Logged:** 1
+- **Total Git Commits Created Across All Entries:** 1
+
+| Entry # | Date & Time | Work / Change Title | Agent & Model | Commits Count & Hashes | Jump Link |
+| :---: | :---: | :--- | :--- | :--- | :---: |
+| Entry #1 | 2026-12-01T19:44:21Z | Port fetch-logos to macOS with Apple pixelmark, native config, and test coverage | Antigravity (agy) (Gemini 4 Neon (High)) | 1 Commit (`38221ec`) | [Jump to Entry #1](#entry-1) |
+
+---
+
+<a id="entry-1"></a>
+## [Entry #1] 2026-12-01T19:44:21Z — Port fetch-logos to macOS with Apple pixelmark, native config, and test coverage
+
+- **Date & Exact Timestamp:** `2026-12-01T19:44:21Z`
+- **Executed By Agent:** `Antigravity (agy)` | Model: `Gemini 4 Neon (High)`
+- **Category:** `Added`
+- **Status:** `committed`
+- **Tier:** `full`
+- **Commits Made in This Specific Work:** `1 Commit (`38221ec`)`
+  - Commit `38221ec` (`2026-12-01T19:43:51Z`): `feat(macos): port fetch-logos with native macOS config, Apple pixelmark, and installer support`
+- **Files Touched Summary:** `10 files changed, 231 insertions(+), 18 deletions(-)`
+
+### 1. In-Depth Executive Summary of Work
+
+Ported `fetch-logos` to macOS (Apple Silicon and Intel) while preserving every upstream Linux invariant in `AGENTS.md` (zero terminal-config scraping, zero `awk`/`which`/`uname` installer dependencies, transparent Kitty/Sixel frame rendering, and transactional user-space install/rollback). Previously, `fetch-logos` targeted only `omarchy`, `arch`, `cachyos`, and `nixos` and shelled out to GNU/Linux-only utilities (`stat -c %W`, `/proc/cpuinfo`, `nproc`, `free -b`, `df -B1 --output=...`, `lsblk`) inside its Fastfetch configs. This port adds native macOS OS detection, an Apple pixel-art silhouette mark (`assets/marks/macos.png` + 30x30 terminal bitmap), the `"M"` pixel-font glyph for `"MACOS"` wordmarks, a dedicated 16-line `config/macos.jsonc` using BSD utilities and Fastfetch 2.x native macOS modules, macOS support across `install.sh`, `update.sh`, and shell wrappers, and automated unit + render + lifecycle tests.
+
+### 2. Exhaustive Change-by-Change & File Breakdown
+
+- **`bin/pixelmark`** (`+37 / -1`):
+  - **Functions / Classes / Symbols Modified:** `DISTRO_WORDS`, `DISTRO_MARKS`, `PIXEL_FONT`, `detect_distro()`, `set_logo_mode()`.
+  - **Detailed Breakdown of Changes:** Added `"macos": "MACOS"` to `DISTRO_WORDS`; added 30x30 Apple silhouette bitmap `"macos"` to `DISTRO_MARKS`; added `"M"` 5x9 bitmap glyph to `PIXEL_FONT` so `"MACOS"` wordmarks render cleanly on all non-Omarchy logos; updated `detect_distro()` to return `"macos"` when `sys.platform == "darwin"`; added `"macos"` and `"apple"` as aliases for `"mark"` in `set_logo_mode()`.
+  - **Reason & Technical Impact:** Enables automatic macOS detection, full 15-line half-block Apple pixel mark fallback, `"MACOS"` wordmarks across animated Kitty/Sixel modes, and Apple chest stamping on the `giant` logo.
+
+- **`assets/marks/macos.png`** (`new binary file, 4,648 bytes`):
+  - **Functions / Classes / Symbols Modified:** New 256x256 8-bit `GrayscaleAlpha` PNG asset.
+  - **Detailed Breakdown of Changes:** Generated clean white-on-transparent Apple silhouette matching the exact dimensions, channel layout (`graya(0,0)` corner, `graya(255,1)` foreground), and 8-bit depth of `arch.png`, `cachyos.png`, and `nixos.png`.
+  - **Reason & Technical Impact:** Used by `_ensure_preview_frame("mark", ...)` and `_stamp_giant_chest()` when rendering macOS logos via ImageMagick.
+
+- **`config/macos.jsonc`** (`new file, +113 lines`):
+  - **Functions / Classes / Symbols Modified:** New Fastfetch 2.x configuration matching the 16-line bracketed `[key] [value]` visual layout.
+  - **Detailed Breakdown of Changes:** Configures `os` (`sw_vers -productVersion`), `age` (BSD `stat -f %B /var/db/.AppleSetupDone` falling back to `/Applications`), `kernel`, `wm`, `term`, `pkgs`, `up`, `colors` (top section `blue`), followed by native Fastfetch `cpu`, `gpu`, `memory` (60/80 thresholds), `disk` (`/` APFS usage), `drives` (single-line `diskutil list -plist physical` summary formatted as `size type`), and `display` (bottom section `green`).
+  - **Reason & Technical Impact:** Replaces GNU/Linux-only shell commands with fast native macOS probes (`~0.6s` total) while keeping exact 16-line vertical alignment next to animated logos.
+
+- **`install.sh` & `update.sh`** (`+12 / -6` and `+2 / -2`):
+  - **Functions / Classes / Symbols Modified:** `usage()`, argument parser, `detect_distro()`, dependency messages.
+  - **Detailed Breakdown of Changes:** Added `macos` to accepted distro arguments and saved-distro checks; added `[[ "${OSTYPE:-}" == darwin* ]] && echo "macos"` in `detect_distro()` (pure bash built-in, zero external command dependency); added Homebrew install hints (`brew install fastfetch python imagemagick`).
+  - **Reason & Technical Impact:** Allows zero-argument `./install.sh` auto-detection on macOS while keeping minimal-PATH `awk`-free invariants intact.
+
+- **`shell/fastfetch.sh` & `shell/fastfetch.fish`** (`+1 / -1` each):
+  - **Functions / Classes / Symbols Modified:** `fastfetch()` mode dispatch case list.
+  - **Detailed Breakdown of Changes:** Added `macos` and `apple` aliases alongside `mark`/`omarchy`.
+  - **Reason & Technical Impact:** Lets macOS users run `fastfetch macos` or `fastfetch apple` directly.
+
+- **`tests/test_suite.py`** (`+56 / -1`):
+  - **Functions / Classes / Symbols Modified:** `test_all_four_distro_logos_output_15_lines`, `test_macos_pixel_font_aliases_and_preview_render`, `test_macos_install_and_uninstall_lifecycle`.
+  - **Detailed Breakdown of Changes:** Extended 15-line logo test to include `macos`; added verification that `PIXEL_FONT` covers all characters in `"MACOS"`, `assets/marks/macos.png` exists, `macos`/`apple` aliases map to `mark`, ImageMagick Kitty preview frames render cleanly for `macos/{mark,hand,giant}`, and `install.sh macos` / `uninstall.sh` manage `config/macos.jsonc`, `distro`, and `.zshrc` hooks cleanly.
+  - **Reason & Technical Impact:** Locks in regression coverage for macOS rendering and lifecycle behavior.
+
+- **`README.md` & `AGENTS.md`** (`+8 / -5` and `+2 / -2`):
+  - **Functions / Classes / Symbols Modified:** Supported OS/distro lists, Homebrew requirements, `PIXELMARK_DISTRO` documentation.
+  - **Detailed Breakdown of Changes:** Documented macOS support, `brew install fastfetch python imagemagick`, and `macos`/`apple` aliases.
+  - **Reason & Technical Impact:** Keeps user and contributor documentation aligned with supported platforms.
+
+### 3. Verification & System Impact
+
+- **Tests & Commands Run:**
+  - `python3 -B -m unittest -v tests/test_suite.py` — `Ran 29 tests in 5.597s — OK` (including live ImageMagick Kitty-graphics preview rendering for `macos/mark`, `macos/hand`, and `macos/giant`, and full macOS install/uninstall lifecycle test).
+  - `fastfetch --config config/macos.jsonc --logo none --pipe true` — `16` lines rendered in `0.616s` with accurate Apple M4 CPU/GPU cores, RAM, APFS root usage, physical drives, and 4K display output.
+  - `./install.sh` — installed `macos` payload to `~/.local/share/fetch-logos`, preserved previous Fastfetch config at `~/.config/fastfetch/config.jsonc.pre-fetch-logos.bak`, hooked `~/.zshrc`, and verified `fastfetch --pipe true` rendered the 15-line Apple pixel mark aligned beside the 16-line system info block.
+- **Breaking Changes / Side Effects:** None. All 4 Linux distros (`omarchy`, `arch`, `cachyos`, `nixos`) and all existing installer/theme invariants remain unchanged.
+
+---
