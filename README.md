@@ -1,8 +1,17 @@
 <div align="center">
 
-<h3>Fastfetch logos by <a href="https://github.com/HANCORE-linux" title="HANCORE-linux"><img src="assets/hancore-mark.svg" alt="HANCORE" height="19" align="top"></a></h3>
+<h1>fetch-logos (macOS + Linux Fork)</h1>
 
-Opinionated for **Omarchy · Arch Linux · CachyOS · NixOS · macOS**
+<h3>Animated Fastfetch logos for <strong>macOS (Apple Silicon & Intel) · Omarchy · Arch Linux · CachyOS · NixOS</strong></h3>
+
+<p>
+  <strong>Fork of <a href="https://github.com/HANCORE-linux/fetch-logos">HANCORE-linux/fetch-logos</a></strong> —
+  extending the original Linux animated logo engine with first-class <strong>macOS</strong> support, auto-scaled tall-config layouts, and custom separator decrypt animations.
+</p>
+
+<br>
+
+![macOS Preview](assets/macos-preview.png)
 
 <br>
 
@@ -16,43 +25,104 @@ Opinionated for **Omarchy · Arch Linux · CachyOS · NixOS · macOS**
 
 </div>
 
+---
+
+## What This Fork Adds
+
+Built on top of the original [`HANCORE-linux/fetch-logos`](https://github.com/HANCORE-linux/fetch-logos) while preserving all upstream Linux distros and invariants:
+
+- **First-class macOS support (`macos`):** Auto-detects Darwin (`Apple Silicon` & `Intel`) in both `bin/pixelmark` and `install.sh` (pure Bash `OSTYPE`, zero `awk`/`which`/`uname` dependencies).
+- **Native macOS Fastfetch config ([`config/macos.jsonc`](config/macos.jsonc)):** Uses Fastfetch 2.x native macOS modules (`cpu`, `gpu`, `memory`, `disk`, `wm`, `terminal`, `packages`, `uptime`, `display`), BSD `stat -f %B` install age, `sw_vers`, and `diskutil` physical drive summary.
+- **Apple Pixel Mark & `MACOS` Wordmarks:** Adds a 256×256 grayscale Apple silhouette ([`assets/marks/macos.png`](assets/marks/macos.png)), 30×30 terminal half-block Apple mark, `"M"` glyph in `PIXEL_FONT` for `MACOS` banners, and `fastfetch macos` / `fastfetch apple` aliases.
+- **Auto-Scaling & Vertical Centering for Tall Custom Configs:** Automatically scales animated logos up to `24` rows (`~480px`) and vertically centers them beside tall user-customized Fastfetch configs (30+ lines), clamped safely to terminal width, with an optional `PIXELMARK_LOGO_ROWS` override.
+- **Custom Separator Decrypt Animation:** Animates values, progress bars (`━─`), and color dots (`●`) on custom configs using `▸ ` or `: ` separators — so you can keep your existing custom `~/.config/fastfetch/config.jsonc` and still get full animated logos + text decrypt.
+
+---
+
 ## Requirements
 
-- GNU/Linux with standard GNU coreutils (`bash`, `grep`, `sed`, `tr`, `stat`, `df`, `free`, `lsblk`, `sha256sum`), or **macOS** (Apple Silicon & Intel via Homebrew)
+- **macOS** (Apple Silicon or Intel via Homebrew) or **GNU/Linux** (`Omarchy`, `Arch Linux`, `CachyOS`, `NixOS`)
 - `fastfetch` (>= 2.x), `python3` (>= 3.8), and `imagemagick` (6 or 7, built with Sixel coder)
-- Sixel graphics are enabled automatically in `foot`, `wezterm`, `konsole`, `mlterm`, `contour`, `mintty`, and Windows Terminal (via VT DA1 probe + allowlist); `kitty` and `ghostty` render the same animated logos automatically through the kitty graphics protocol; other terminals without either (e.g. `alacritty` or `tmux`) fall back cleanly to the ASCII distro mark
-- Auto-detects your OS/distro and adapts live to Omarchy's active theme (or `~/.config/fastfetch/palette.toml` on other distros / macOS)
+- **Graphics protocols:**
+  - **Kitty graphics protocol** (recommended on macOS): auto-enabled in **Ghostty** and **Kitty**
+  - **Sixel graphics:** auto-enabled in **WezTerm**, **iTerm2** (via VT DA1 probe), `foot`, `konsole`, `mlterm`, `contour`, `mintty`, and Windows Terminal
+  - Other terminals (e.g. macOS Terminal.app, `alacritty`, or `tmux`) fall back cleanly to the ASCII/Unicode pixel mark
 
 ```bash
+# macOS (Homebrew)
+brew install fastfetch python imagemagick
+
 # Arch Linux / CachyOS
 sudo pacman -S fastfetch python imagemagick
 
-# NixOS (add to environment.systemPackages or install into profile)
+# NixOS
 nix profile add nixpkgs#fastfetch nixpkgs#python3 nixpkgs#imagemagick
-
-# macOS (Homebrew)
-brew install fastfetch python imagemagick
 ```
 
-## Install
+---
+
+## Quick Install
 
 ```bash
-git clone https://github.com/HANCORE-linux/fetch-logos.git ~/.local/share/fetch-logos-repo
+git clone https://github.com/Talhamehar007/fetch-logos.git ~/.local/share/fetch-logos-repo
 ~/.local/share/fetch-logos-repo/install.sh
 ```
 
-Installs into user-space (`~/.local/share/fetch-logos`, `~/.cache/fetch-logos`, `~/.config/fastfetch/config.jsonc`, `~/.config/fish/functions/fastfetch.fish`, and a marked block in `~/.bashrc` / `~/.zshrc`). Never touches `/usr/share/omarchy`, `/etc/fastfetch`, or symlinked dotfiles — including files beneath symlinked parent directories (e.g. NixOS Home Manager / GNU Stow). Existing user configs and Fish functions are backed up before replacement, failed installs roll back cleanly to the previous payload, and locally modified configs are preserved on updates unless `--force` is passed.
+Then reload your shell (or open a new Ghostty/Kitty tab):
+
+```bash
+source ~/.zshrc   # or ~/.bashrc
+fastfetch
+```
+
+### How the Installer Works
+- Installs strictly in user-space (`~/.local/share/fetch-logos`, `~/.cache/fetch-logos`, `~/.config/fastfetch/config.jsonc`, `~/.config/fish/functions/fastfetch.fish`, and a marked block in `~/.zshrc` / `~/.bashrc`).
+- Never touches `/usr/share/omarchy`, `/etc/fastfetch`, or symlinked dotfiles (Home Manager / GNU Stow safe).
+- Automatically backs up any existing `~/.config/fastfetch/config.jsonc` to `~/.config/fastfetch/config.jsonc.pre-fetch-logos.bak` before replacing it, rolls back atomically on failure, and **preserves locally modified configs** on future reinstalls/updates unless `--force` is passed.
+
+### Keeping Your Own Custom Fastfetch Config
+Already have a custom `~/.config/fastfetch/config.jsonc` you love? Restore it anytime after installing:
+
+```bash
+cp ~/.config/fastfetch/config.jsonc.pre-fetch-logos.bak ~/.config/fastfetch/config.jsonc
+```
+
+`fetch-logos` will automatically scale and center the animated logo beside your custom layout and animate `▸ ` / `: ` values.
+
+---
+
+## Customizing Logo Colors on macOS (`palette.toml`)
+
+On Omarchy Linux, logos adapt automatically to the active Omarchy theme. On **macOS** (and Arch/CachyOS/NixOS), create `~/.config/fastfetch/palette.toml` to tint all 16 logos to match your terminal:
+
+```toml
+background = "#0d1117"
+foreground = "#d8e6f3"
+bright_foreground = "#f0f6fc"
+muted = "#5c6b7a"
+bright_cyan = "#38bdf8"
+cyan = "#22d3ee"
+accent = "#60a5fa"
+blue = "#3b82f6"
+bright_blue = "#c084fc"
+magenta = "#a855f7"
+orange = "#fb923c"
+red = "#f43f5e"
+bright_red = "#fb7185"
+```
+
+---
 
 ## Usage
 
 ```bash
-fastfetch           # run active logo
+fastfetch           # run active animated logo
 fastfetch -list     # interactive 2-column picker with live preview (↑/↓/←/→, Enter)
-fastfetch toggle    # cycle: hand -> ghost -> noir -> giant -> reaper -> samurai -> wolf -> dragon -> crt -> ufo -> marine -> sentinel -> cyberpunk -> eye -> occult -> mark
+fastfetch toggle    # cycle through all 16 logos
 fastfetch hand      # Hand of Code
 fastfetch ghost     # Ghost Grid
 fastfetch noir      # Noir Operator
-fastfetch giant     # City Giant
+fastfetch giant     # City Giant (with Apple / distro chest emblem)
 fastfetch reaper    # Cyber Reaper
 fastfetch samurai   # Cyber Samurai
 fastfetch wolf      # Cyber Wolf
@@ -64,23 +134,25 @@ fastfetch sentinel  # MHD Sentinel
 fastfetch cyberpunk # Neuromancer Operator
 fastfetch eye       # Cyber-Circuit Eye
 fastfetch occult    # Dark Occult Eye
-fastfetch omarchy   # Distro / OS pixel mark (aliases: mark, macos, apple)
+fastfetch macos     # Apple / OS pixel mark (aliases: apple, mark, omarchy)
 fastfetch default   # Stock fastfetch default (without uninstalling)
 ```
 
-Environment overrides:
-- `PIXELMARK_DISTRO=omarchy|arch|cachyos|nixos|macos` — override detected distro / OS
+### Environment Overrides
+- `PIXELMARK_DISTRO=macos|omarchy|arch|cachyos|nixos` — override detected OS/distro
+- `PIXELMARK_LOGO_ROWS=N` — override animated logo height in terminal rows (default `15.3`, auto-scales up to `24` for tall custom configs)
+- `PIXELMARK_KITTY=0|1` — force-disable or force-enable Kitty graphics protocol rendering
 - `PIXELMARK_SIXEL=0|1` — force-disable or force-enable Sixel rendering (e.g. inside `tmux`)
-- `PIXELMARK_KITTY=0|1` — force-disable or force-enable kitty graphics protocol rendering
-- `PIXELMARK_CELL=WxH` — override terminal cell pixel size (e.g. `8x16`) when the TTY does not report pixel dimensions
-- `PIXELMARK_LOGO_ROWS=N` — override animated logo height in terminal rows (auto-scales up to `24` rows for tall custom configs)
+- `PIXELMARK_CELL=WxH` — override terminal cell pixel size (e.g. `9x18`) when the TTY does not report pixel dimensions
+
+---
 
 ## Update
 
 ```bash
 ~/.local/share/fetch-logos-repo/update.sh --check   # preview incoming commits & diffstat first
 ~/.local/share/fetch-logos-repo/update.sh           # preview, prompt for confirmation, and apply update
-~/.local/share/fetch-logos-repo/update.sh --yes     # non-interactive update (keeps your distro & edited config)
+~/.local/share/fetch-logos-repo/update.sh --yes     # non-interactive update (keeps your OS & edited config)
 ```
 
 Optional integrity flags:
@@ -101,6 +173,10 @@ Force back to system/built-in default:
 ~/.local/share/fetch-logos-repo/uninstall.sh --default
 ```
 
-## License
+---
 
-[MIT License](LICENSE)
+## Credits & License
+
+- **Upstream project:** [`HANCORE-linux/fetch-logos`](https://github.com/HANCORE-linux/fetch-logos) — original animated logo engine, pixel-art assets, and Linux installer.
+- **This fork:** [`Talhamehar007/fetch-logos`](https://github.com/Talhamehar007/fetch-logos) — macOS port, Apple mark, auto-scaling tall-config layout, and custom separator decrypt support.
+- **License:** [MIT License](LICENSE)
