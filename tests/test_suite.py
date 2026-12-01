@@ -312,11 +312,42 @@ class TestPixelmarkUnit(unittest.TestCase):
             self.assertIn("boom: bad config", r.stderr)
 
     def test_all_four_distro_logos_output_15_lines(self):
-        for d in ("omarchy", "arch", "cachyos", "nixos"):
+        for d in ("omarchy", "arch", "cachyos", "nixos", "macos"):
             env = dict(os.environ, PIXELMARK_DISTRO=d)
             r = subprocess.run([sys.executable, str(PM_PATH), "logo"], env=env, capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertEqual(len(r.stdout.splitlines()), 15, f"Unexpected line count for {d}")
+
+    def test_macos_pixel_font_aliases_and_preview_render(self):
+        """macOS distro support: PIXEL_FONT covers MACOS, macos/apple alias mark, and Kitty frames render cleanly."""
+        for ch in self.pm.DISTRO_WORDS["macos"]:
+            self.assertIn(ch, self.pm.PIXEL_FONT, f"Missing PIXEL_FONT glyph '{ch}' for MACOS")
+        self.assertTrue((REPO / "assets/marks/macos.png").is_file())
+        with tempfile.TemporaryDirectory() as td:
+            env = dict(os.environ, HOME=td, PIXELMARK_DISTRO="macos")
+            for alias in ("macos", "apple"):
+                r = subprocess.run([sys.executable, str(PM_PATH), "use", alias], env=env, capture_output=True, text=True)
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertEqual((Path(td) / ".config/fastfetch/logo-mode").read_text().strip(), "mark")
+            if self.pm.MAGICK:
+                orig_cache = self.pm.CACHE_ROOT
+                orig_graphics = self.pm.GRAPHICS
+                orig_distro = os.environ.get("PIXELMARK_DISTRO")
+                try:
+                    self.pm.CACHE_ROOT = Path(td) / "cache"
+                    self.pm.GRAPHICS = "kitty"
+                    os.environ["PIXELMARK_DISTRO"] = "macos"
+                    for mode in ("mark", "hand", "giant"):
+                        frame = self.pm._ensure_preview_frame(mode, 140, dict(self.pm.DEFAULT_THEME))
+                        self.assertIsNotNone(frame, f"Preview frame failed for macos/{mode}")
+                        self.assertIn("\x1b_G", frame)
+                finally:
+                    self.pm.CACHE_ROOT = orig_cache
+                    self.pm.GRAPHICS = orig_graphics
+                    if orig_distro is None:
+                        os.environ.pop("PIXELMARK_DISTRO", None)
+                    else:
+                        os.environ["PIXELMARK_DISTRO"] = orig_distro
 
     def test_default_mode_and_toggle_recovery(self):
         """'fastfetch default' switches to stock fastfetch without uninstalling, and toggle recovers cleanly."""
@@ -664,6 +695,30 @@ class TestInstallUninstallLifecycle(unittest.TestCase):
             self.assertEqual(r2.returncode, 0, r2.stderr)
             self.assertNotIn("# >>> fetch-logos >>>", (home / ".bashrc").read_text())
             self.assertIn("# user bashrc", (home / ".bashrc").read_text())
+
+    def test_macos_install_and_uninstall_lifecycle(self):
+        """macOS install writes config/macos.jsonc, persists distro=macos, hooks .zshrc, and uninstalls cleanly."""
+        with tempfile.TemporaryDirectory() as td:
+            home = Path(td)
+            zrc = home / ".zshrc"
+            zrc.write_text("# user zshrc\n")
+            env = self._env_with_home(home)
+
+            r1 = subprocess.run([str(REPO / "install.sh"), "macos"], env=env, capture_output=True, text=True)
+            self.assertEqual(r1.returncode, 0, r1.stderr)
+            self.assertEqual((home / ".local/share/fetch-logos/distro").read_text().strip(), "macos")
+            self.assertEqual(
+                (home / ".config/fastfetch/config.jsonc").read_bytes(),
+                (REPO / "config/macos.jsonc").read_bytes(),
+            )
+            self.assertTrue((home / ".local/share/fetch-logos/assets/marks/macos.png").is_file())
+            self.assertIn("# >>> fetch-logos >>>", zrc.read_text())
+
+            r2 = subprocess.run([str(REPO / "uninstall.sh")], env=env, capture_output=True, text=True)
+            self.assertEqual(r2.returncode, 0, r2.stderr)
+            self.assertNotIn("# >>> fetch-logos >>>", zrc.read_text())
+            self.assertIn("# user zshrc", zrc.read_text())
+            self.assertFalse((home / ".local/share/fetch-logos").exists())
 
 
 if __name__ == "__main__":

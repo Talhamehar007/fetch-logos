@@ -4,10 +4,10 @@ Repository guide and hard invariants for AI agents and contributors working on `
 
 ## Project Overview
 
-Animated terminal Fastfetch logos for **Omarchy 4.5, Arch Linux, CachyOS, and NixOS** (these 4 distros only — do not re-add Ubuntu or other distros unless requested).
+Animated terminal Fastfetch logos for **Omarchy 4.5, Arch Linux, CachyOS, NixOS, and macOS** (do not add other distros unless requested).
 
 - `bin/pixelmark` — single-file Python (>= 3.8, stdlib + ImageMagick CLI) renderer, cache manager, Sixel/Kitty graphics driver, and 2-column interactive picker (`pick`).
-- `config/<distro>.jsonc` — Fastfetch configs for `omarchy`, `arch`, `cachyos`, `nixos`.
+- `config/<distro>.jsonc` — Fastfetch configs for `omarchy`, `arch`, `cachyos`, `nixos`, `macos`.
 - `shell/fastfetch.{sh,fish}` — shell wrapper functions routing `fastfetch <mode>`, `-list`, and `toggle`.
 - `install.sh`, `update.sh`, `uninstall.sh` — hardened user-space lifecycle scripts.
 - `assets/` — `396x396` monochrome grayscale pixel-art logo sources, `assets/marks/<distro>.png`, `assets/header.png`, `assets/demo.gif`.

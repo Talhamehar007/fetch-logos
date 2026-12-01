@@ -1,0 +1,114 @@
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+  "logo": {
+    "type": "command-raw",
+    "source": "~/.local/share/fetch-logos/bin/pixelmark logo",
+    "padding": { "top": 1, "left": 2, "right": 5 }
+  },
+  "display": {
+    "separator": "",
+    "brightColor": false,
+    "key": { "width": 12 },
+    "color": { "keys": "90" },
+    "percent": {
+      "type": ["num", "num-color"],
+      "color": { "green": "32", "yellow": "33", "red": "91" }
+    }
+  },
+  "modules": [
+    "break",
+    {
+      "type": "command",
+      "key": "{#90}[{#34}os{#90}]",
+      "keyColor": "blue",
+      "text": "printf 'macos %s' \"$(sw_vers -productVersion 2>/dev/null || uname -r)\"",
+      "format": "{#90}[{#}{result}{#90}]"
+    },
+    {
+      "type": "command",
+      "key": "{#90}[{#34}age{#90}]",
+      "keyColor": "blue",
+      "text": "b=$(stat -f %B /var/db/.AppleSetupDone 2>/dev/null); [ \"${b:-0}\" -gt 0 ] 2>/dev/null || b=$(stat -f %B /Applications 2>/dev/null || date +%s); echo \"$(( ($(date +%s) - b) / 86400 )) days\"",
+      "format": "{#90}[{#}{result}{#90}]"
+    },
+    {
+      "type": "command",
+      "key": "{#90}[{#34}kernel{#90}]",
+      "keyColor": "blue",
+      "text": "uname -r | cut -d- -f1",
+      "format": "{#90}[{#}{result}{#90}]"
+    },
+    {
+      "type": "wm",
+      "key": "{#90}[{#34}wm{#90}]",
+      "keyColor": "blue",
+      "format": "{#90}[{#}{pretty-name}{?version} {version}{?}{#90}]"
+    },
+    {
+      "type": "terminal",
+      "key": "{#90}[{#34}term{#90}]",
+      "keyColor": "blue",
+      "format": "{#90}[{#}{process-name}{#90}]"
+    },
+    {
+      "type": "packages",
+      "key": "{#90}[{#34}pkgs{#90}]",
+      "keyColor": "blue",
+      "format": "{#90}[{#}{all}{#90}]"
+    },
+    {
+      "type": "uptime",
+      "key": "{#90}[{#34}up{#90}]",
+      "keyColor": "blue",
+      "format": "{#90}[{#}{?days}{days}d {?}{hours}h {minutes}m{#90}]"
+    },
+    {
+      "type": "command",
+      "key": "{#90}[{#34}colors{#90}]",
+      "keyColor": "blue",
+      "text": "printf 'palette  '; for i in 1 2 3 4 5 6; do printf '\\033[3%dm■' \"$i\"; done; printf '\\033[0m'",
+      "format": "{#90}[{#}{result}{#90}]"
+    },
+    "break",
+    {
+      "type": "cpu",
+      "key": "{#90}[{#32}cpu{#90}]",
+      "keyColor": "green",
+      "format": "{#90}[{#}{name} {#90}·{#} {cores-logical} cores{#90}]"
+    },
+    {
+      "type": "gpu",
+      "key": "{#90}[{#32}gpu{#90}]",
+      "keyColor": "green",
+      "format": "{#90}[{#}{name}{?core-count} {#90}·{#} {core-count} cores{?}{#90}]"
+    },
+    {
+      "type": "memory",
+      "key": "{#90}[{#32}ram{#90}]",
+      "keyColor": "green",
+      "percent": { "green": 60, "yellow": 80 },
+      "format": "{#90}[{#}{used} / {total}  {percentage}{#90}]"
+    },
+    {
+      "type": "disk",
+      "key": "{#90}[{#32}root{#90}]",
+      "keyColor": "green",
+      "folders": "/",
+      "percent": { "green": 60, "yellow": 80 },
+      "format": "{#90}[{#}{size-used} / {size-total}  {size-percentage}{#90}]"
+    },
+    {
+      "type": "command",
+      "key": "{#90}[{#32}drives{#90}]",
+      "keyColor": "green",
+      "text": "python3 -c 'import plistlib,subprocess; pl=plistlib.loads(subprocess.check_output([\"diskutil\",\"list\",\"-plist\",\"physical\"])); out=[]; [out.append((i.get(\"TotalSize\",0),\"nvme\" if i.get(\"BusProtocol\") in (\"PCI-Express\",\"Apple Fabric\") else (\"ssd\" if i.get(\"SolidState\") else \"hdd\"))) for d in pl.get(\"AllDisksAndPartitions\",[]) for i in [plistlib.loads(subprocess.check_output([\"diskutil\",\"info\",\"-plist\",d[\"DeviceIdentifier\"]]))] if i.get(\"TotalSize\",0)>0]; out.sort(reverse=True); print(\" \\033[90m·\\033[0m \".join((f\"{s/2**40:.1f}T\" if s>=2**40 else f\"{s/2**30:.0f}G\") + f\" \\033[36m{t}\\033[0m\" for s,t in out[:4]), end=\"\")'",
+      "format": "{#90}[{#}{result}{#90}]"
+    },
+    {
+      "type": "display",
+      "key": "{#90}[{#32}display{#90}]",
+      "keyColor": "green",
+      "format": "{#90}[{#}{width}x{height} {#90}·{#} {refresh-rate} Hz{#90}]"
+    }
+  ]
+}

@@ -17,14 +17,14 @@ FORCE=0
 EXPLICIT_DISTRO=""
 
 usage() {
-  echo "Usage: $0 [--force] [omarchy|arch|cachyos|nixos]" >&2
+  echo "Usage: $0 [--force] [omarchy|arch|cachyos|nixos|macos]" >&2
 }
 
 for arg in "$@"; do
   case "$arg" in
     --force) FORCE=1 ;;
     -h|--help) usage; exit 0 ;;
-    omarchy|arch|cachyos|nixos)
+    omarchy|arch|cachyos|nixos|macos)
       if [[ -n "$EXPLICIT_DISTRO" ]]; then
         echo "Error: multiple distros specified." >&2
         usage
@@ -50,6 +50,7 @@ if [[ ${#missing[@]} -gt 0 ]]; then
   echo "Install them first:" >&2
   echo "  Arch/CachyOS: sudo pacman -S fastfetch python" >&2
   echo "  NixOS:        nix profile add nixpkgs#fastfetch nixpkgs#python3" >&2
+  echo "  macOS:        brew install fastfetch python" >&2
   exit 1
 fi
 
@@ -123,11 +124,15 @@ detect_distro() {
     local saved
     saved="$(tr '[:upper:]' '[:lower:]' < "$DATA_DIR/distro" | tr -d '[:space:]')"
     case "$saved" in
-      omarchy|arch|cachyos|nixos) echo "$saved"; return ;;
+      omarchy|arch|cachyos|nixos|macos) echo "$saved"; return ;;
     esac
   fi
   if command -v omarchy-version >/dev/null 2>&1; then
     echo "omarchy"
+    return
+  fi
+  if [[ "${OSTYPE:-}" == darwin* ]]; then
+    echo "macos"
     return
   fi
   if parse_os_release_distro; then
@@ -335,6 +340,6 @@ rm -rf "$CACHE_DIR"
 
 echo "Installed fetch-logos ($DISTRO)."
 if ! command -v magick >/dev/null 2>&1 && ! command -v convert >/dev/null 2>&1; then
-  echo "Note: install imagemagick for Sixel logos (Arch/CachyOS: sudo pacman -S imagemagick | NixOS: pkgs.imagemagick)."
+  echo "Note: install imagemagick for Sixel/Kitty logos (Arch/CachyOS: sudo pacman -S imagemagick | NixOS: pkgs.imagemagick | macOS: brew install imagemagick)."
 fi
-echo "Run 'fastfetch' (or 'fastfetch -list' / 'fastfetch hand|ghost|noir|giant|reaper|samurai|wolf|dragon|crt|ufo|marine|sentinel|cyberpunk|omarchy|default|toggle')."
+echo "Run 'fastfetch' (or 'fastfetch -list' / 'fastfetch hand|ghost|noir|giant|reaper|samurai|wolf|dragon|crt|ufo|marine|sentinel|cyberpunk|omarchy|macos|default|toggle')."

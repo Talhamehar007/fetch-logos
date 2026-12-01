@@ -2,7 +2,7 @@
 
 <h3>Fastfetch logos by <a href="https://github.com/HANCORE-linux" title="HANCORE-linux"><img src="assets/hancore-mark.svg" alt="HANCORE" height="19" align="top"></a></h3>
 
-Opinionated for **Omarchy · Arch Linux · CachyOS · NixOS**
+Opinionated for **Omarchy · Arch Linux · CachyOS · NixOS · macOS**
 
 <br>
 
@@ -18,10 +18,10 @@ Opinionated for **Omarchy · Arch Linux · CachyOS · NixOS**
 
 ## Requirements
 
-- GNU/Linux with standard GNU coreutils (`bash`, `grep`, `sed`, `tr`, `stat`, `df`, `free`, `lsblk`, `sha256sum`)
+- GNU/Linux with standard GNU coreutils (`bash`, `grep`, `sed`, `tr`, `stat`, `df`, `free`, `lsblk`, `sha256sum`), or **macOS** (Apple Silicon & Intel via Homebrew)
 - `fastfetch` (>= 2.x), `python3` (>= 3.8), and `imagemagick` (6 or 7, built with Sixel coder)
 - Sixel graphics are enabled automatically in `foot`, `wezterm`, `konsole`, `mlterm`, `contour`, `mintty`, and Windows Terminal (via VT DA1 probe + allowlist); `kitty` and `ghostty` render the same animated logos automatically through the kitty graphics protocol; other terminals without either (e.g. `alacritty` or `tmux`) fall back cleanly to the ASCII distro mark
-- Auto-detects your distro and adapts live to Omarchy's active theme (or `~/.config/fastfetch/palette.toml` on other distros)
+- Auto-detects your OS/distro and adapts live to Omarchy's active theme (or `~/.config/fastfetch/palette.toml` on other distros / macOS)
 
 ```bash
 # Arch Linux / CachyOS
@@ -29,6 +29,9 @@ sudo pacman -S fastfetch python imagemagick
 
 # NixOS (add to environment.systemPackages or install into profile)
 nix profile add nixpkgs#fastfetch nixpkgs#python3 nixpkgs#imagemagick
+
+# macOS (Homebrew)
+brew install fastfetch python imagemagick
 ```
 
 ## Install
@@ -61,12 +64,12 @@ fastfetch sentinel  # MHD Sentinel
 fastfetch cyberpunk # Neuromancer Operator
 fastfetch eye       # Cyber-Circuit Eye
 fastfetch occult    # Dark Occult Eye
-fastfetch omarchy   # Distro pixel mark
+fastfetch omarchy   # Distro / OS pixel mark (aliases: mark, macos, apple)
 fastfetch default   # Stock fastfetch default (without uninstalling)
 ```
 
 Environment overrides:
-- `PIXELMARK_DISTRO=omarchy|arch|cachyos|nixos` — override detected distro
+- `PIXELMARK_DISTRO=omarchy|arch|cachyos|nixos|macos` — override detected distro / OS
 - `PIXELMARK_SIXEL=0|1` — force-disable or force-enable Sixel rendering (e.g. inside `tmux`)
 - `PIXELMARK_KITTY=0|1` — force-disable or force-enable kitty graphics protocol rendering
 - `PIXELMARK_CELL=WxH` — override terminal cell pixel size (e.g. `8x16`) when the TTY does not report pixel dimensions
