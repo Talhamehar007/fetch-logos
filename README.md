@@ -73,6 +73,7 @@ Environment overrides:
 - `PIXELMARK_SIXEL=0|1` — force-disable or force-enable Sixel rendering (e.g. inside `tmux`)
 - `PIXELMARK_KITTY=0|1` — force-disable or force-enable kitty graphics protocol rendering
 - `PIXELMARK_CELL=WxH` — override terminal cell pixel size (e.g. `8x16`) when the TTY does not report pixel dimensions
+- `PIXELMARK_LOGO_ROWS=N` — override animated logo height in terminal rows (auto-scales up to `24` rows for tall custom configs)
 
 ## Update
 

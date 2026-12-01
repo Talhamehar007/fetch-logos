@@ -209,11 +209,17 @@ class TestPixelmarkUnit(unittest.TestCase):
                 encoding="utf-8",
             )
             orig_theme = self.pm.THEME
+            orig_home = os.environ.get("HOME")
             try:
+                os.environ["HOME"] = td
                 self.pm.THEME = p
                 resolved = self.pm.theme()
             finally:
                 self.pm.THEME = orig_theme
+                if orig_home is None:
+                    os.environ.pop("HOME", None)
+                else:
+                    os.environ["HOME"] = orig_home
         self.assertEqual(resolved["background"], "#1a1b26")
         self.assertEqual(resolved["foreground"], "#c0caf5")
         self.assertEqual(resolved["bright_foreground"], "#c0caf5")
@@ -242,11 +248,17 @@ class TestPixelmarkUnit(unittest.TestCase):
                 encoding="utf-8",
             )
             orig_theme = self.pm.THEME
+            orig_home = os.environ.get("HOME")
             try:
+                os.environ["HOME"] = td
                 self.pm.THEME = p
                 resolved = self.pm.theme()
             finally:
                 self.pm.THEME = orig_theme
+                if orig_home is None:
+                    os.environ.pop("HOME", None)
+                else:
+                    os.environ["HOME"] = orig_home
         self.assertEqual(resolved["background"], "#101418")
         self.assertEqual(resolved["foreground"], "#ddeeff")
         self.assertEqual(resolved["red"], "#dc283c")
@@ -348,6 +360,35 @@ class TestPixelmarkUnit(unittest.TestCase):
                         os.environ.pop("PIXELMARK_DISTRO", None)
                     else:
                         os.environ["PIXELMARK_DISTRO"] = orig_distro
+
+    def test_tall_config_logo_scaling_and_separator_decrypt_split(self):
+        """Tall custom configs auto-scale & vertically center logo, and split ▸ / : separator lines for decrypt."""
+        short_lines = ["line"] * 16
+        tall_lines = ["│ OS ▸ macOS 27.2.1"] * 30
+        px_short, _, top_short, _, _ = self.pm._compute_logo_layout("samurai", short_lines, 9.0, 18.0, 160)
+        px_tall, _, top_tall, _, n_tall = self.pm._compute_logo_layout("samurai", tall_lines, 9.0, 18.0, 160)
+        self.assertGreater(px_tall, px_short)
+        self.assertEqual(top_short, 1)
+        self.assertGreater(top_tall, 1)
+        self.assertEqual(n_tall, 30)
+
+        saved = os.environ.get("PIXELMARK_LOGO_ROWS")
+        try:
+            os.environ["PIXELMARK_LOGO_ROWS"] = "22"
+            px_ov, _, _, _, _ = self.pm._compute_logo_layout("samurai", short_lines, 9.0, 18.0, 160)
+            self.assertEqual(px_ov, round(22.0 * 18.0))
+        finally:
+            if saved is None:
+                os.environ.pop("PIXELMARK_LOGO_ROWS", None)
+            else:
+                os.environ["PIXELMARK_LOGO_ROWS"] = saved
+
+        pref, val = self.pm._split_decrypt_line("\x1b[36m│ OS \x1b[m▸ \x1b[mmacOS 27.2.1")
+        self.assertTrue(pref.endswith("▸ "))
+        self.assertEqual(val, "\x1b[mmacOS 27.2.1")
+        border_pref, border_val = self.pm._split_decrypt_line("╭──────────╮")
+        self.assertEqual(border_pref, "╭──────────╮")
+        self.assertIsNone(border_val)
 
     def test_default_mode_and_toggle_recovery(self):
         """'fastfetch default' switches to stock fastfetch without uninstalling, and toggle recovers cleanly."""

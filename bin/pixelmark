@@ -1410,34 +1410,79 @@ def _ensure_preview_frame(kind, img_px, t):
     return _build_cached_frames("_preview", key, 1, build_reveal, keep=20)[0]
 
 
-def _sixel_decrypt(kind):
-    # Launch fastfetch concurrently so system probing overlaps with cache load/build
-    ff_proc = _start_fastfetch(["--logo", "none"])
-    t = theme()
-    cw, ch = cell_size()
-    img_px = max(120, int(round((15.3 if kind != "hand" else 15.0) * ch)))
-    logo_cols = math.ceil(img_px / cw)
-    left_pad, right_pad = 2, 5
-    text_col = left_pad + logo_cols + right_pad + 1
-    shift = text_col - 1
+def _strip_ansi(text):
+    return CSI.sub("", text)
 
-    try:
-        if kind in REVEAL_SPECS:
-            src_path, erase_box, draw_box, eyes, direction = REVEAL_SPECS[kind]
-            frames = _ensure_reveal_frames(kind, src_path, erase_box, draw_box, eyes, direction, img_px, t)
+
+def _split_decrypt_line(line):
+    """Split a fastfetch output line into (static_prefix, animated_value) or (line, None)."""
+    jumps = list(G_JUMP.finditer(line))
+    if jumps:
+        split_at = jumps[-1].end()
+        return line[:split_at], line[split_at:]
+    for sep in ("▸ ", ": "):
+        pos = line.find(sep)
+        if pos != -1:
+            split_at = pos + len(sep)
+            return line[:split_at], line[split_at:]
+    return line, None
+
+
+def _compute_logo_layout(kind, raw_lines, cw, ch, term_cols):
+    """Compute logo pixel size, column geometry, and vertical offset scaled to fastfetch output height."""
+    base_rows = 15.3 if kind != "hand" else 15.0
+    override = os.environ.get("PIXELMARK_LOGO_ROWS", "").strip()
+    target_rows = None
+    if override:
+        try:
+            val = float(override)
+            if val >= 8.0:
+                target_rows = min(40.0, val)
+        except ValueError:
+            pass
+    if target_rows is None:
+        n_lines = len(raw_lines)
+        if n_lines > 18:
+            target_rows = max(base_rows, min(24.0, round(n_lines * 0.80, 1)))
         else:
-            frames = _ensure_hand_frames(img_px, t)
-    except Exception:
-        if ff_proc is not None:
-            ff_proc.kill()
-            ff_proc.wait()
-        raise
+            target_rows = base_rows
 
+    left_pad, right_pad = 2, 4
+    max_text_cols = max((len(_strip_ansi(ln)) for ln in raw_lines), default=0)
+    if term_cols > 0 and max_text_cols > 0:
+        avail_cols = term_cols - left_pad - right_pad - max_text_cols - 1
+        if avail_cols >= 20:
+            max_rows_by_width = (avail_cols * cw) / max(1.0, ch)
+            target_rows = min(target_rows, max(base_rows, max_rows_by_width))
+
+    img_px = max(120, int(round(target_rows * ch)))
+    logo_cols = math.ceil(img_px / max(1.0, cw))
+    logo_rows = math.ceil(img_px / max(1.0, ch))
+    n_total = max(len(raw_lines), logo_rows + 1, 16)
+    top_pad = max(1, (n_total - logo_rows) // 2) if len(raw_lines) > 18 else 1
+    text_col = left_pad + logo_cols + right_pad + 1
+    return img_px, left_pad, top_pad, text_col, n_total
+
+
+def _sixel_decrypt(kind):
+    ff_proc = _start_fastfetch(["--logo", "none"])
     raw_lines, rc = _finish_fastfetch(ff_proc)
     if rc != 0:
         raise _FastfetchError(rc)
     if not raw_lines:
         return 0
+
+    t = theme()
+    cw, ch = cell_size()
+    term_cols, _ = shutil.get_terminal_size((120, 40))
+    img_px, left_pad, top_pad, text_col, n = _compute_logo_layout(kind, raw_lines, cw, ch, term_cols)
+    shift = text_col - 1
+
+    if kind in REVEAL_SPECS:
+        src_path, erase_box, draw_box, eyes, direction = REVEAL_SPECS[kind]
+        frames = _ensure_reveal_frames(kind, src_path, erase_box, draw_box, eyes, direction, img_px, t)
+    else:
+        frames = _ensure_hand_frames(img_px, t)
 
     lines = [G_JUMP.sub(lambda m: f"\x1b[{int(m.group(1) or 1) + shift}G", ln) for ln in raw_lines]
     try:
@@ -1445,31 +1490,32 @@ def _sixel_decrypt(kind):
     except ValueError:
         flash = "\x1b[36m"
 
+    row_step = min(0.055, 0.72 / max(1, len(lines)))
     parsed, max_lock, row_num = [], 0.0, 0
     for line in lines:
-        jumps = list(G_JUMP.finditer(line))
-        if not jumps:
-            parsed.append((line, None))
+        prefix, val_part = _split_decrypt_line(line)
+        if val_part is None:
+            parsed.append((prefix, None))
             continue
-        split_at = jumps[-1].end()
-        prefix, tokens = line[:split_at], _parse_value(line[split_at:])
-        row_delay = 0.95 + row_num * 0.055
+        tokens = _parse_value(val_part)
+        row_delay = 0.95 + row_num * row_step
         row_num += 1
-        scram_idx, items, last_lock = 0, [], row_delay + 0.16
+        anim_count = sum(1 for ch_c, _ in tokens if not (ch_c in " []·()│╭╮╰╯├┤─━" or ch_c.isspace() or ch_c in "▀■●"))
+        char_step = min(0.024, 0.42 / max(1, anim_count))
+        scram_idx, items, last_lock = 0, [], row_delay + 0.14
         for ch_c, sgr in tokens:
-            if ch_c in " []·" or ch_c.isspace():
+            if ch_c in " []·()│╭╮╰╯├┤" or ch_c.isspace():
                 items.append((ch_c, sgr, -1.0, False))
-            elif ch_c in "▀■":
-                items.append((ch_c, sgr, last_lock + 0.05, True))
+            elif ch_c in "▀■●━─":
+                items.append((ch_c, sgr, last_lock + 0.04, True))
             else:
-                lt = row_delay + 0.16 + scram_idx * 0.024
+                lt = row_delay + 0.14 + scram_idx * char_step
                 last_lock = lt
                 scram_idx += 1
                 items.append((ch_c, sgr, lt, False))
                 max_lock = max(max_lock, lt)
         parsed.append((prefix, items))
 
-    n = max(len(lines), 16)
     reserve = n + 2
     rng = random.Random()
     is_kitty = GRAPHICS == "kitty"
@@ -1498,7 +1544,7 @@ def _sixel_decrypt(kind):
 
                 buf = []
                 if fi != last_frame:
-                    buf.append(f"\x1b8\x1b[1B\x1b[{left_pad + 1}G" + frames[fi])
+                    buf.append(f"\x1b8\x1b[{top_pad}B\x1b[{left_pad + 1}G" + frames[fi])
                     if is_kitty:
                         cur_id = run_id + fi
                         if prev_kitty_id is not None and prev_kitty_id != cur_id:
@@ -1525,7 +1571,7 @@ def _sixel_decrypt(kind):
         finally:
             buf = ["\x1b[?2026h"]
             if last_frame != len(frames) - 1:
-                buf.append(f"\x1b8\x1b[1B\x1b[{left_pad + 1}G" + frames[-1])
+                buf.append(f"\x1b8\x1b[{top_pad}B\x1b[{left_pad + 1}G" + frames[-1])
                 if is_kitty:
                     final_id = run_id + len(frames) - 1
                     if prev_kitty_id is not None and prev_kitty_id != final_id:
