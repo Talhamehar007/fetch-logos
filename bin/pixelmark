@@ -49,6 +49,10 @@ SENTINEL_SRC = ASSETS_DIR / "cyber-sentinel.png"
 CYBERPUNK_SRC = ASSETS_DIR / "cyber-cyberpunk.png"
 EYE_SRC = ASSETS_DIR / "cyber-eye.png"
 OCCULT_SRC = ASSETS_DIR / "cyber-occult.png"
+PHOENIX_SRC = ASSETS_DIR / "cyber-phoenix.png"
+ASTRO_SRC = ASSETS_DIR / "cyber-astronaut.png"
+KRAKEN_SRC = ASSETS_DIR / "cyber-kraken.png"
+ANUBIS_SRC = ASSETS_DIR / "cyber-anubis.png"
 MARKS_DIR = ASSETS_DIR / "marks"
 
 DISTRO_WORDS = {
@@ -267,7 +271,7 @@ RIGHT = " ▕🮇🮈▐🮉🮊🮋█"
 CSI = re.compile(r"\x1b\[([0-9;?]*)([A-Za-z])")
 G_JUMP = re.compile(r"\x1b\[(\d*)G")
 GLYPHS = "0123456789abcdef░▒▓/_-:"
-MODES = ["hand", "ghost", "noir", "giant", "reaper", "samurai", "wolf", "dragon", "crt", "ufo", "marine", "sentinel", "cyberpunk", "eye", "occult", "mark"]
+MODES = ["hand", "ghost", "noir", "giant", "reaper", "samurai", "wolf", "dragon", "crt", "ufo", "marine", "sentinel", "cyberpunk", "eye", "occult", "phoenix", "astro", "kraken", "anubis", "mark"]
 PICK_ITEMS = [
     ("hand", "Hand of Code"),
     ("ghost", "Ghost Grid"),
@@ -284,6 +288,10 @@ PICK_ITEMS = [
     ("cyberpunk", "Neuromancer Operator"),
     ("eye", "Cyber-Circuit Eye"),
     ("occult", "Dark Occult Eye"),
+    ("phoenix", "Cyber Phoenix"),
+    ("astro", "Void Astronaut"),
+    ("kraken", "Abyssal Kraken"),
+    ("anubis", "Cyber Anubis"),
     ("mark", "Distro pixel mark"),
     ("default", "Stock fastfetch default"),
 ]
@@ -705,6 +713,14 @@ def set_logo_mode(mode):
         m = "eye"
     elif mode in ("occult", "ritual", "hands", "oracle"):
         m = "occult"
+    elif mode in ("phoenix", "firebird"):
+        m = "phoenix"
+    elif mode in ("astro", "astronaut", "cosmonaut", "space"):
+        m = "astro"
+    elif mode in ("kraken", "leviathan", "octopus", "squid"):
+        m = "kraken"
+    elif mode in ("anubis", "jackal", "pharaoh"):
+        m = "anubis"
     else:
         m = "hand"
     MODE_FILE.parent.mkdir(parents=True, exist_ok=True)
@@ -715,24 +731,48 @@ def set_logo_mode(mode):
 GRAPHICS = "sixel"  # set by decrypt(): "sixel" or "kitty"
 
 
-def _to_sixel(cmd):
+def _to_sixel(cmd, cols=None, rows=None):
     """Render a magick command (ending in "sixel:-") as a terminal image escape for the active protocol."""
     if GRAPHICS == "kitty":
-        return _kitty_image(subprocess.check_output([*cmd[:-1], "png:-"]))
+        return _kitty_image(subprocess.check_output([*cmd[:-1], "png:-"]), cols=cols, rows=rows)
     return subprocess.check_output(cmd).decode("ascii", errors="ignore")
 
 
-def _kitty_image(png):
+def _kitty_image(png, cols=None, rows=None):
     # Kitty graphics protocol: transmit+display PNG, quiet (q=2), keep cursor in place (C=1),
     # fixed placeholder ID (i=1,p=1) swapped to a per-run ID at display time so animation frames
-    # replace in-place without stacking 38 images in kitty RAM.
+    # replace in-place without stacking 38 images in kitty RAM. Optional c=/r= cell sizing enables
+    # crisp 2x Retina HiDPI rendering inside the exact cell layout.
     data = base64.b64encode(png).decode("ascii")
     chunks = [data[i:i + 4096] for i in range(0, len(data), 4096)] or [""]
+    dim = f"c={cols},r={rows}," if (cols and rows) else ""
     out = []
     for i, chunk in enumerate(chunks):
-        head = "a=T,f=100,q=2,C=1,i=1,p=1," if i == 0 else ""
+        head = f"a=T,f=100,q=2,C=1,i=1,p=1,{dim}" if i == 0 else ""
         out.append(f"\x1b_G{head}m={int(i < len(chunks) - 1)};{chunk}\x1b\\")
     return "".join(out)
+
+
+def _kitty_hires_px(img_px):
+    """Render Kitty/Ghostty frames at crisp 2x HiDPI resolution unless PIXELMARK_HIRES=0."""
+    if GRAPHICS != "kitty":
+        return img_px
+    if os.environ.get("PIXELMARK_HIRES", "1").strip().lower() in ("0", "false", "no", "off"):
+        return img_px
+    return min(960, max(img_px, img_px * 2))
+
+
+def _erase_wordmark_box(src_path, dst_path, img_px, erase_box):
+    """Erase the baked-in OMARCHY wordmark region cleanly on both ImageMagick 6 and 7."""
+    x0, x1 = round(img_px * erase_box[0]), round(img_px * erase_box[1])
+    y0, y1 = round(img_px * erase_box[2]), round(img_px * erase_box[3])
+    subprocess.run([
+        MAGICK, str(src_path), "-alpha", "set",
+        "(", "-size", f"{img_px}x{img_px}", "xc:none",
+        "-fill", "white", "-draw", f"rectangle {x0},{y0} {x1},{y1}", ")",
+        "-compose", "DstOut", "-composite",
+        str(dst_path),
+    ], check=True)
 
 
 def _theme_gradient_stops(t):
@@ -750,7 +790,7 @@ def _theme_remap(src_path, dst_path, img_px, t, transparent_bg=False):
 
     raw = subprocess.check_output([
         MAGICK, str(src_path), "-background", "black", "-alpha", "remove", "-alpha", "off",
-        "-resize", f"{img_px}x{img_px}!", "-depth", "8", "ppm:-",
+        "-filter", "Catrom", "-resize", f"{img_px}x{img_px}!", "-depth", "8", "ppm:-",
     ])
     idx, parts = 0, []
     while len(parts) < 4:
@@ -947,8 +987,9 @@ CACHE_THEME_KEYS = (
 )
 
 
-def _cache_key(kind, distro, img_px, t, asset_paths):
-    parts = [kind, distro, str(img_px), theme_gen(), str(MAGICK or ""), "v9", GRAPHICS]
+def _cache_key(kind, distro, img_px, t, asset_paths, cols=None, rows=None):
+    dim = f"{cols}x{rows}" if (cols and rows) else ""
+    parts = [kind, distro, str(img_px), dim, theme_gen(), str(MAGICK or ""), "v10", GRAPHICS]
     for k in CACHE_THEME_KEYS:
         parts.append(f"{k}={str(t.get(k, '')).strip().lower()}")
     for p in asset_paths:
@@ -1037,11 +1078,11 @@ def _build_cached_frames(kind, key, total_frames, build_fn, keep=CACHE_MAX_ENTRI
             raise
 
 
-def _ensure_hand_frames(img_px, t):
+def _ensure_hand_frames(img_px, t, cols=None, rows=None):
     distro = detect_distro()
     bg = t.get("background", "#000000")
     is_kitty = GRAPHICS == "kitty"
-    key = _cache_key("hand", distro, img_px, t, (HAND_SRC, HAND_EMPTY))
+    key = _cache_key("hand", distro, img_px, t, (HAND_SRC, HAND_EMPTY), cols=cols, rows=rows)
     n_rise, n_word = 24, 14
     total_frames = n_rise + n_word
 
@@ -1069,7 +1110,7 @@ def _ensure_hand_frames(img_px, t):
                         "(", str(hand_bg), "-alpha", "set", "-channel", "A",
                         "-evaluate", "multiply", f"{fade_eased:.3f}", "+channel", ")",
                         "-geometry", f"+0+{y_off}", "-compose", "Over", "-composite", "sixel:-",
-                    ])
+                    ], cols=cols, rows=rows)
                 else:
                     dim_pct = max(0, min(100, 100 - round(fade_eased * 100)))
                     src_ops = [str(hand_bg)] if dim_pct == 0 else [
@@ -1078,13 +1119,13 @@ def _ensure_hand_frames(img_px, t):
                     six = _to_sixel([
                         MAGICK, "-size", f"{img_px}x{img_px}", "xc:none",
                         *src_ops, "-geometry", f"+0+{y_off}", "-compose", "Over", "-composite", "sixel:-",
-                    ])
+                    ], cols=cols, rows=rows)
                 (out_dir / f"{i:02d}.six").write_text(six, encoding="ascii")
                 return six
 
             def _render_word(j):
                 if j == n_word - 1:
-                    six = _to_sixel([MAGICK, str(full_bg), "sixel:-"])
+                    six = _to_sixel([MAGICK, str(full_bg), "sixel:-"], cols=cols, rows=rows)
                 else:
                     p = (j + 1) / n_word
                     pct = round((p * p * (3.0 - 2.0 * p)) * 100)
@@ -1092,7 +1133,7 @@ def _ensure_hand_frames(img_px, t):
                         six = _to_sixel([
                             MAGICK, str(hand_bg), str(full_bg),
                             "-compose", "Blend", "-define", f"compose:args={pct}", "-composite", "sixel:-",
-                        ])
+                        ], cols=cols, rows=rows)
                     else:
                         six = _to_sixel([
                             MAGICK,
@@ -1101,7 +1142,7 @@ def _ensure_hand_frames(img_px, t):
                             "-compose", "Blend", "-define", f"compose:args={pct}", "-composite",
                             "(", str(full_bg), "-alpha", "extract", ")",
                             "-alpha", "off", "-compose", "CopyOpacity", "-composite", "sixel:-",
-                        ])
+                        ], cols=cols, rows=rows)
                 (out_dir / f"{n_rise + j:02d}.six").write_text(six, encoding="ascii")
                 return six
 
@@ -1115,14 +1156,14 @@ def _ensure_hand_frames(img_px, t):
     return _build_cached_frames("hand", key, total_frames, build)
 
 
-def _ensure_reveal_frames(kind, src_path, erase_box, draw_box, eyes, direction, img_px, t):
+def _ensure_reveal_frames(kind, src_path, erase_box, draw_box, eyes, direction, img_px, t, cols=None, rows=None):
     distro = detect_distro()
     bg = t.get("background", "#090b09")
     is_kitty = GRAPHICS == "kitty"
     extra_assets = [src_path]
     if kind == "giant" and distro != "omarchy":
         extra_assets.extend([GIANT_BLANK_SRC, MARKS_DIR / f"{distro}.png"])
-    key = _cache_key(kind, distro, img_px, t, extra_assets)
+    key = _cache_key(kind, distro, img_px, t, extra_assets, cols=cols, rows=rows)
     n_reveal, n_word = 24, 14
     total_frames = n_reveal + n_word
 
@@ -1138,13 +1179,7 @@ def _ensure_reveal_frames(kind, src_path, erase_box, draw_box, eyes, direction, 
                 effective_src = stamped
 
             _theme_remap(effective_src, full_bg, img_px, t, transparent_bg=True)
-
-            x0, x1 = round(img_px * erase_box[0]), round(img_px * erase_box[1])
-            y0, y1 = round(img_px * erase_box[2]), round(img_px * erase_box[3])
-            subprocess.run([
-                MAGICK, str(full_bg), "-alpha", "set", "-compose", "Copy",
-                "-fill", "none", "-draw", f"rectangle {x0},{y0} {x1},{y1}", str(body_bg),
-            ], check=True)
+            _erase_wordmark_box(full_bg, body_bg, img_px, erase_box)
 
             if distro != "omarchy":
                 shutil.copy2(body_bg, full_bg)
@@ -1181,7 +1216,7 @@ def _ensure_reveal_frames(kind, src_path, erase_box, draw_box, eyes, direction, 
                         "-blur", blur, ")",
                         "-compose", "Multiply", "-composite", ")",
                         "-alpha", "off", "-compose", "CopyOpacity", "-composite", "sixel:-",
-                    ])
+                    ], cols=cols, rows=rows)
                 else:
                     dim_pct = max(0, min(100, 100 - round(fade * 100)))
                     six = _to_sixel([
@@ -1193,13 +1228,13 @@ def _ensure_reveal_frames(kind, src_path, erase_box, draw_box, eyes, direction, 
                         "(", "-clone", "0", "-alpha", "off",
                         *(["-fill", bg, "-colorize", f"{dim_pct}%"] if dim_pct > 0 else []), ")",
                         "-delete", "0", "+swap", "-alpha", "off", "-compose", "CopyOpacity", "-composite", "sixel:-",
-                    ])
+                    ], cols=cols, rows=rows)
                 (out_dir / f"{i:02d}.six").write_text(six, encoding="ascii")
                 return six
 
             def _render_word(j):
                 if j == n_word - 1:
-                    six = _to_sixel([MAGICK, str(full_bg), "sixel:-"])
+                    six = _to_sixel([MAGICK, str(full_bg), "sixel:-"], cols=cols, rows=rows)
                 else:
                     p = (j + 1) / n_word
                     pct = round((p * p * (3.0 - 2.0 * p)) * 100)
@@ -1207,7 +1242,7 @@ def _ensure_reveal_frames(kind, src_path, erase_box, draw_box, eyes, direction, 
                         six = _to_sixel([
                             MAGICK, str(body_bg), str(full_bg),
                             "-compose", "Blend", "-define", f"compose:args={pct}", "-composite", "sixel:-",
-                        ])
+                        ], cols=cols, rows=rows)
                     else:
                         six = _to_sixel([
                             MAGICK,
@@ -1216,7 +1251,7 @@ def _ensure_reveal_frames(kind, src_path, erase_box, draw_box, eyes, direction, 
                             "-compose", "Blend", "-define", f"compose:args={pct}", "-composite",
                             "(", str(full_bg), "-alpha", "extract", ")",
                             "-alpha", "off", "-compose", "CopyOpacity", "-composite", "sixel:-",
-                        ])
+                        ], cols=cols, rows=rows)
                 (out_dir / f"{n_reveal + j:02d}.six").write_text(six, encoding="ascii")
                 return six
 
@@ -1317,6 +1352,10 @@ REVEAL_SPECS = {
     "cyberpunk": (CYBERPUNK_SRC, (0.220, 0.780, 0.770, 0.910), (0.228, 0.772, 0.775, 0.905), ("lens", ((0.5275, 0.6275, 0.2425, 0.3325),)), "down"),
     "eye": (EYE_SRC, (0.220, 0.780, 0.790, 0.945), (0.228, 0.772, 0.800, 0.935), None, "center"),
     "occult": (OCCULT_SRC, (0.220, 0.780, 0.790, 0.945), (0.228, 0.772, 0.800, 0.935), None, "center"),
+    "phoenix": (PHOENIX_SRC, (0.210, 0.790, 0.775, 0.935), (0.220, 0.780, 0.785, 0.920), ((0.456, 0.544), 0.330, 0.009), "up"),
+    "astro": (ASTRO_SRC, (0.210, 0.790, 0.775, 0.935), (0.220, 0.780, 0.785, 0.920), ("lens", ((0.415, 0.655, 0.185, 0.395),)), "down"),
+    "kraken": (KRAKEN_SRC, (0.210, 0.790, 0.775, 0.935), (0.220, 0.780, 0.785, 0.920), ((0.432, 0.568), 0.342, 0.011), "up"),
+    "anubis": (ANUBIS_SRC, (0.210, 0.790, 0.775, 0.935), (0.220, 0.780, 0.785, 0.920), ((0.438, 0.562), 0.352, 0.010), "center"),
 }
 
 
@@ -1332,29 +1371,29 @@ def _detect_graphics():
     return False
 
 
-def _ensure_preview_frame(kind, img_px, t):
+def _ensure_preview_frame(kind, img_px, t, cols=None, rows=None):
     """Render and cache a single static transparent preview frame for the interactive picker."""
     distro = detect_distro()
     if kind == "mark":
         mark_png = MARKS_DIR / f"{distro}.png"
         if not mark_png.exists():
             return None
-        key = _cache_key("prev-mark", distro, img_px, t, (mark_png,))
+        key = _cache_key("prev-mark", distro, img_px, t, (mark_png,), cols=cols, rows=rows)
 
         def build_mark(out_dir):
             with tempfile.TemporaryDirectory() as td:
                 dst = Path(td) / "mark.png"
                 _theme_remap(mark_png, dst, img_px, t, transparent_bg=True)
-                six = _to_sixel([MAGICK, str(dst), "sixel:-"])
+                six = _to_sixel([MAGICK, str(dst), "sixel:-"], cols=cols, rows=rows)
                 (out_dir / "00.six").write_text(six, encoding="ascii")
                 return [six]
 
-        return _build_cached_frames("_preview", key, 1, build_mark, keep=20)[0]
+        return _build_cached_frames("_preview", key, 1, build_mark, keep=24)[0]
 
     if kind == "hand":
         if not HAND_SRC.exists():
             return None
-        key = _cache_key("prev-hand", distro, img_px, t, (HAND_SRC, HAND_EMPTY))
+        key = _cache_key("prev-hand", distro, img_px, t, (HAND_SRC, HAND_EMPTY), cols=cols, rows=rows)
 
         def build_hand(out_dir):
             with tempfile.TemporaryDirectory() as td:
@@ -1364,11 +1403,11 @@ def _ensure_preview_frame(kind, img_px, t):
                 else:
                     _theme_remap(HAND_EMPTY, dst, img_px, t, transparent_bg=True)
                     _draw_distro_wordmark(dst, (0.130, 0.890, 0.178, 0.368), DISTRO_WORDS[distro], img_px, t, align_bottom=True)
-                six = _to_sixel([MAGICK, str(dst), "sixel:-"])
+                six = _to_sixel([MAGICK, str(dst), "sixel:-"], cols=cols, rows=rows)
                 (out_dir / "00.six").write_text(six, encoding="ascii")
                 return [six]
 
-        return _build_cached_frames("_preview", key, 1, build_hand, keep=20)[0]
+        return _build_cached_frames("_preview", key, 1, build_hand, keep=24)[0]
 
     spec = REVEAL_SPECS.get(kind)
     if not spec:
@@ -1379,7 +1418,7 @@ def _ensure_preview_frame(kind, img_px, t):
     extra_assets = [src_path]
     if kind == "giant" and distro != "omarchy":
         extra_assets.extend([GIANT_BLANK_SRC, MARKS_DIR / f"{distro}.png"])
-    key = _cache_key(f"prev-{kind}", distro, img_px, t, extra_assets)
+    key = _cache_key(f"prev-{kind}", distro, img_px, t, extra_assets, cols=cols, rows=rows)
 
     def build_reveal(out_dir):
         with tempfile.TemporaryDirectory() as td:
@@ -1392,22 +1431,17 @@ def _ensure_preview_frame(kind, img_px, t):
                 effective_src = stamped
             _theme_remap(effective_src, full_bg, img_px, t, transparent_bg=True)
             if distro != "omarchy":
-                x0, x1 = round(img_px * erase_box[0]), round(img_px * erase_box[1])
-                y0, y1 = round(img_px * erase_box[2]), round(img_px * erase_box[3])
-                subprocess.run([
-                    MAGICK, str(full_bg), "-alpha", "set", "-compose", "Copy",
-                    "-fill", "none", "-draw", f"rectangle {x0},{y0} {x1},{y1}", str(full_bg),
-                ], check=True)
+                _erase_wordmark_box(full_bg, full_bg, img_px, erase_box)
                 _draw_distro_wordmark(full_bg, draw_box, DISTRO_WORDS[distro], img_px, t)
             if eyes and eyes[0] == "lens":
                 _tint_lenses(full_bg, img_px, t, eyes[1])
             elif eyes:
                 _draw_red_eyes(full_bg, img_px, t, eyes[0], eyes[1], eyes[2])
-            six = _to_sixel([MAGICK, str(full_bg), "sixel:-"])
+            six = _to_sixel([MAGICK, str(full_bg), "sixel:-"], cols=cols, rows=rows)
             (out_dir / "00.six").write_text(six, encoding="ascii")
             return [six]
 
-    return _build_cached_frames("_preview", key, 1, build_reveal, keep=20)[0]
+    return _build_cached_frames("_preview", key, 1, build_reveal, keep=24)[0]
 
 
 def _strip_ansi(text):
@@ -1477,12 +1511,15 @@ def _sixel_decrypt(kind):
     term_cols, _ = shutil.get_terminal_size((120, 40))
     img_px, left_pad, top_pad, text_col, n = _compute_logo_layout(kind, raw_lines, cw, ch, term_cols)
     shift = text_col - 1
+    render_px = _kitty_hires_px(img_px)
+    logo_cols = math.ceil(img_px / max(1.0, cw)) if render_px != img_px else None
+    logo_rows = math.ceil(img_px / max(1.0, ch)) if render_px != img_px else None
 
     if kind in REVEAL_SPECS:
         src_path, erase_box, draw_box, eyes, direction = REVEAL_SPECS[kind]
-        frames = _ensure_reveal_frames(kind, src_path, erase_box, draw_box, eyes, direction, img_px, t)
+        frames = _ensure_reveal_frames(kind, src_path, erase_box, draw_box, eyes, direction, render_px, t, cols=logo_cols, rows=logo_rows)
     else:
-        frames = _ensure_hand_frames(img_px, t)
+        frames = _ensure_hand_frames(render_px, t, cols=logo_cols, rows=logo_rows)
 
     lines = [G_JUMP.sub(lambda m: f"\x1b[{int(m.group(1) or 1) + shift}G", ln) for ln in raw_lines]
     try:
@@ -1929,7 +1966,10 @@ def pick():
         if mode in preview_mem:
             return preview_mem[mode]
         try:
-            frame = _ensure_preview_frame(mode, img_px, t)
+            prev_px = _kitty_hires_px(img_px)
+            p_cols = preview_cols if prev_px != img_px else None
+            p_rows = math.ceil(img_px / max(1.0, ch)) if prev_px != img_px else None
+            frame = _ensure_preview_frame(mode, prev_px, t, cols=p_cols, rows=p_rows)
         except Exception:
             frame = None
         preview_mem[mode] = frame

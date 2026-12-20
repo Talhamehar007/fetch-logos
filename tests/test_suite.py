@@ -413,13 +413,63 @@ class TestPixelmarkUnit(unittest.TestCase):
             self.assertEqual((Path(td) / ".config/fastfetch/logo-mode").read_text().strip(), "hand")
 
     def test_pick_non_interactive_lists_all_modes(self):
-        """'pixelmark pick' works cleanly non-interactively and lists wolf, dragon, crt, default."""
+        """'pixelmark pick' works cleanly non-interactively and lists all 20 modes + default."""
         with tempfile.TemporaryDirectory() as td:
             env = dict(os.environ, HOME=td)
             r = subprocess.run([sys.executable, str(PM_PATH), "pick"], env=env, capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stderr)
-            for name in ("hand", "reaper", "samurai", "wolf", "dragon", "crt", "ufo", "marine", "sentinel", "cyberpunk", "eye", "occult", "omarchy", "default"):
+            for name in ("hand", "reaper", "samurai", "wolf", "dragon", "crt", "ufo", "marine", "sentinel", "cyberpunk", "eye", "occult", "phoenix", "astro", "kraken", "anubis", "omarchy", "default"):
                 self.assertIn(name, r.stdout)
+
+    def test_erase_wordmark_box_clears_omarchy_and_hires_new_modes(self):
+        """Regression: _erase_wordmark_box must clear 100% of alpha inside erase_box on IM6/IM7 (no O/Y leftovers) and new modes render cleanly."""
+        if not self.pm.MAGICK:
+            self.skipTest("ImageMagick not installed")
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            img_px = 200
+            full = tmp / "full.png"
+            erased = tmp / "erased.png"
+            src = REPO / "assets/cyber-ufo.png"
+            erase_box = self.pm.REVEAL_SPECS["ufo"][1]
+            self.pm._theme_remap(src, full, img_px, dict(self.pm.DEFAULT_THEME), transparent_bg=True)
+            self.pm._erase_wordmark_box(full, erased, img_px, erase_box)
+            # Crop interior of erase_box and assert max alpha == 0 (completely transparent, no O/Y residue)
+            x0, x1 = round(img_px * erase_box[0]) + 1, round(img_px * erase_box[1]) - 1
+            y0, y1 = round(img_px * erase_box[2]) + 1, round(img_px * erase_box[3]) - 1
+            max_alpha = subprocess.check_output([
+                self.pm.MAGICK, str(erased),
+                "-crop", f"{x1 - x0}x{y1 - y0}+{x0}+{y0}", "+repage",
+                "-alpha", "extract", "-format", "%[fx:maxima]", "info:",
+            ], text=True).strip()
+            self.assertEqual(float(max_alpha), 0.0, f"Wordmark erase left non-zero alpha={max_alpha}")
+
+            # Verify HiDPI Kitty escape includes c=/r= cell sizing and all 4 new modes render on macOS
+            hi = self.pm._kitty_image(b"\x89PNG\r\n\x1a\n" + b"0" * 64, cols=36, rows=18)
+            self.assertIn("c=36,r=18,", hi)
+
+            orig_cache = self.pm.CACHE_ROOT
+            orig_graphics = self.pm.GRAPHICS
+            orig_distro = os.environ.get("PIXELMARK_DISTRO")
+            orig_specs = dict(self.pm.REVEAL_SPECS)
+            try:
+                self.pm.CACHE_ROOT = tmp / "cache"
+                self.pm.GRAPHICS = "kitty"
+                os.environ["PIXELMARK_DISTRO"] = "macos"
+                for m in ("phoenix", "astro", "kraken", "anubis"):
+                    sp = orig_specs[m]
+                    self.pm.REVEAL_SPECS[m] = (REPO / "assets" / sp[0].name, sp[1], sp[2], sp[3], sp[4])
+                    frame = self.pm._ensure_preview_frame(m, 200, dict(self.pm.DEFAULT_THEME), cols=20, rows=10)
+                    self.assertIsNotNone(frame, f"Preview failed for new mode {m}")
+                    self.assertIn("c=20,r=10,", frame)
+            finally:
+                self.pm.CACHE_ROOT = orig_cache
+                self.pm.GRAPHICS = orig_graphics
+                self.pm.REVEAL_SPECS = orig_specs
+                if orig_distro is None:
+                    os.environ.pop("PIXELMARK_DISTRO", None)
+                else:
+                    os.environ["PIXELMARK_DISTRO"] = orig_distro
 
 
 class TestInstallUninstallLifecycle(unittest.TestCase):

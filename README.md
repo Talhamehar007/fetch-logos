@@ -93,7 +93,7 @@ cp ~/.config/fastfetch/config.jsonc.pre-fetch-logos.bak ~/.config/fastfetch/conf
 
 ## Customizing Logo Colors on macOS (`palette.toml`)
 
-On Omarchy Linux, logos adapt automatically to the active Omarchy theme. On **macOS** (and Arch/CachyOS/NixOS), create `~/.config/fastfetch/palette.toml` to tint all 16 logos to match your terminal:
+On Omarchy Linux, logos adapt automatically to the active Omarchy theme. On **macOS** (and Arch/CachyOS/NixOS), create `~/.config/fastfetch/palette.toml` to tint all 20 logos to match your terminal:
 
 ```toml
 background = "#0d1117"
@@ -118,7 +118,7 @@ bright_red = "#fb7185"
 ```bash
 fastfetch           # run active animated logo
 fastfetch -list     # interactive 2-column picker with live preview (↑/↓/←/→, Enter)
-fastfetch toggle    # cycle through all 16 logos
+fastfetch toggle    # cycle through all 20 logos
 fastfetch hand      # Hand of Code
 fastfetch ghost     # Ghost Grid
 fastfetch noir      # Noir Operator
@@ -134,6 +134,10 @@ fastfetch sentinel  # MHD Sentinel
 fastfetch cyberpunk # Neuromancer Operator
 fastfetch eye       # Cyber-Circuit Eye
 fastfetch occult    # Dark Occult Eye
+fastfetch phoenix   # Cyber Phoenix (800×800 hi-res)
+fastfetch astro     # Void Astronaut (800×800 hi-res)
+fastfetch kraken    # Abyssal Kraken (800×800 hi-res)
+fastfetch anubis    # Cyber Anubis (800×800 hi-res)
 fastfetch macos     # Apple / OS pixel mark (aliases: apple, mark, omarchy)
 fastfetch default   # Stock fastfetch default (without uninstalling)
 ```
@@ -141,6 +145,7 @@ fastfetch default   # Stock fastfetch default (without uninstalling)
 ### Environment Overrides
 - `PIXELMARK_DISTRO=macos|omarchy|arch|cachyos|nixos` — override detected OS/distro
 - `PIXELMARK_LOGO_ROWS=N` — override animated logo height in terminal rows (default `15.3`, auto-scales up to `24` for tall custom configs)
+- `PIXELMARK_HIRES=0|1` — toggle 2× Retina HiDPI rendering in Kitty/Ghostty (default `1`, up to `960px` mapped to exact cell dimensions)
 - `PIXELMARK_KITTY=0|1` — force-disable or force-enable Kitty graphics protocol rendering
 - `PIXELMARK_SIXEL=0|1` — force-disable or force-enable Sixel rendering (e.g. inside `tmux`)
 - `PIXELMARK_CELL=WxH` — override terminal cell pixel size (e.g. `9x18`) when the TTY does not report pixel dimensions
