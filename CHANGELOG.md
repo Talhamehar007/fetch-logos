@@ -3,11 +3,12 @@
 
 ## Table of Contents & Work Log Index
 
-- **Total Separate Work Sessions Logged:** 4
-- **Total Git Commits Created Across All Entries:** 4
+- **Total Separate Work Sessions Logged:** 5
+- **Total Git Commits Created Across All Entries:** 5
 
 | Entry # | Date & Time | Work / Change Title | Agent & Model | Commits Count & Hashes | Jump Link |
 | :---: | :---: | :--- | :--- | :--- | :---: |
+| Entry #5 | 2026-12-20T21:46:44Z | Add High-Res 800x800 Text-Free Cyber-Anime Girl Logo (fastfetch anime) | Antigravity (agy) (Gemini Neon (High)) | 1 Commit (`915a1da`) | [Jump to Entry #5](#entry-5) |
 | Entry #4 | 2026-12-20T21:36:23Z | Fix O/Y Wordmark Residue on IM7, Add 2x Retina HiDPI Mode & 4 New 800x800 Logos | Antigravity (agy) (Gemini Neon (High)) | 1 Commit (`51c2d66`) | [Jump to Entry #4](#entry-4) |
 | Entry #3 | 2026-12-01T19:52:28Z | Add macOS preview screenshot and rewrite README with upstream fork attribution and macOS guides | Antigravity (agy) (Gemini 4 Neon (High)) | 1 Commit (`8597e29`) | [Jump to Entry #3](#entry-3) |
 | Entry #2 | 2026-12-01T19:49:09Z | Auto-scale and vertically center logos for tall configs and support custom separator decrypt | Antigravity (agy) (Gemini 4 Neon (High)) | 1 Commit (`154fd08`) | [Jump to Entry #2](#entry-2) |
@@ -204,5 +205,47 @@ This change fixes the erase pass permanently with an ImageMagick 6 & 7 compatibl
   - `python3 ~/.agents/skills/detailed-changelog/scripts/changelog.py lint` — verified Entry #4 integrity.
 - **Breaking Changes / Side Effects:**
   - Cache key bumped to `v10`; first render of each mode rebuilds crisp 2× HiDPI frames automatically. Existing user configs and aliases remain 100% compatible.
+
+---
+
+<a id="entry-5"></a>
+## [Entry #5] 2026-12-20T21:46:44Z — Add High-Res 800x800 Text-Free Cyber-Anime Girl Logo (fastfetch anime)
+
+- **Date & Exact Timestamp:** `2026-12-20T21:46:44Z`
+- **Executed By Agent:** `Antigravity (agy)` | Model: `Gemini Neon (High)`
+- **Category:** `Added`
+- **Status:** `committed`
+- **Tier:** `full`
+- **Commits Made in This Specific Work:** `1 Commit (`915a1da`)`
+  - Commit `915a1da` (`2026-12-20T21:46:44Z`): `feat(logos): add 800x800 text-free cyber-anime girl logo mode (fastfetch anime)`
+- **Files Touched Summary:** `6 files changed, 20 insertions(+), 11 deletions(-)`
+
+### 1. In-Depth Executive Summary of Work
+
+Added a 21st logo mode (`anime`) featuring an `800×800` pure monochrome 16-bit PC-98 / cyber-noir anime girl portrait (`assets/cyber-anime.png`) rendered completely text-free on every OS (macOS, Omarchy, Arch, CachyOS, NixOS). Updated `bin/pixelmark` to support wordmark-free reveal specs (`erase_box=None, draw_box=None`) so the artwork fills the canvas cleanly with zero wordmark overlay while retaining the smooth upward reveal animation and 2× Retina HiDPI theme gradient remapping.
+
+### 2. Exhaustive Change-by-Change & File Breakdown
+
+- **`assets/cyber-anime.png`** (`new, 199 KB`):
+  - **Detailed Breakdown of Changes:** `800×800` 8-bit pure grayscale PNG (PC-98 Bayer-dithered cyber-anime girl portrait on `#000000`, zero text, zero borders).
+  - **Reason & Technical Impact:** Provides a crisp text-free anime portrait that adapts smoothly to any terminal theme palette.
+- **`bin/pixelmark`** (`+12 / -4`):
+  - **Functions / Classes / Symbols Modified:** `ANIME_SRC`, `MODES`, `PICK_ITEMS`, `set_logo_mode`, `REVEAL_SPECS`, `_ensure_reveal_frames`, `_ensure_preview_frame`.
+  - **Detailed Breakdown of Changes:** Registered `anime` (aliases `girl`, `waifu`, `cyber-girl`) with `(ANIME_SRC, None, None, None, "up")` and guarded erase/wordmark calls on `erase_box is not None` / `draw_box is not None`.
+  - **Reason & Technical Impact:** Allows pure text-free artwork modes without breaking wordmark-bearing modes.
+- **`shell/fastfetch.sh`** (`+1 / -1`) & **`shell/fastfetch.fish`** (`+1 / -1`):
+  - **Detailed Breakdown of Changes:** Added `anime|girl|waifu|cyber-girl` shell wrapper aliases.
+- **`README.md`** (`+3 / -2`) & **`tests/test_suite.py`** (`+3 / -3`):
+  - **Detailed Breakdown of Changes:** Documented 21 total modes including `fastfetch anime` and extended non-interactive picker and HiDPI preview regression tests to cover `anime`.
+
+### 3. Verification & System Impact
+
+- **Tests & Commands Run:**
+  - `python3 -B -m unittest -v tests/test_suite.py` — `Ran 31 tests in 5.429s — OK`.
+  - Visual inspection of `720×720` themed Kitty render (`anime_vis.png`) — verified crisp cyan-blue-violet gradient remapping, Bayer dithering, and zero text.
+  - `./install.sh macos` — synced local install cleanly while preserving user's `~/.config/fastfetch/config.jsonc`.
+  - `python3 ~/.agents/skills/detailed-changelog/scripts/changelog.py lint` — verified Entry #5 integrity.
+- **Breaking Changes / Side Effects:**
+  - None. Purely additive 21st logo mode.
 
 ---
