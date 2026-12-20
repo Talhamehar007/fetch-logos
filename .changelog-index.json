@@ -1,10 +1,10 @@
 {
   "schema": 2,
   "file": "CHANGELOG.md",
-  "generated_at": "2026-12-01T19:52:28Z",
+  "generated_at": "2026-12-20T21:36:23Z",
   "totals": {
-    "entries": 3,
-    "commits": 3
+    "entries": 4,
+    "commits": 4
   },
   "entries": [
     {
@@ -45,6 +45,19 @@
         "8597e29"
       ],
       "files": "2 files changed, 100 insertions(+), 24 deletions(-)"
+    },
+    {
+      "number": 4,
+      "title": "Fix O/Y Wordmark Residue on IM7, Add 2x Retina HiDPI Mode & 4 New 800x800 Logos",
+      "timestamp": "2026-12-20T21:36:23Z",
+      "agent": "Antigravity (agy)",
+      "model": "Gemini Neon (High)",
+      "status": "committed",
+      "tier": "full",
+      "commits": [
+        "51c2d66"
+      ],
+      "files": "10 files changed, 150 insertions(+), 55 deletions(-)"
     }
   ]
 }

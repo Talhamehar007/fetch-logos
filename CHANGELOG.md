@@ -3,11 +3,12 @@
 
 ## Table of Contents & Work Log Index
 
-- **Total Separate Work Sessions Logged:** 3
-- **Total Git Commits Created Across All Entries:** 3
+- **Total Separate Work Sessions Logged:** 4
+- **Total Git Commits Created Across All Entries:** 4
 
 | Entry # | Date & Time | Work / Change Title | Agent & Model | Commits Count & Hashes | Jump Link |
 | :---: | :---: | :--- | :--- | :--- | :---: |
+| Entry #4 | 2026-12-20T21:36:23Z | Fix O/Y Wordmark Residue on IM7, Add 2x Retina HiDPI Mode & 4 New 800x800 Logos | Antigravity (agy) (Gemini Neon (High)) | 1 Commit (`51c2d66`) | [Jump to Entry #4](#entry-4) |
 | Entry #3 | 2026-12-01T19:52:28Z | Add macOS preview screenshot and rewrite README with upstream fork attribution and macOS guides | Antigravity (agy) (Gemini 4 Neon (High)) | 1 Commit (`8597e29`) | [Jump to Entry #3](#entry-3) |
 | Entry #2 | 2026-12-01T19:49:09Z | Auto-scale and vertically center logos for tall configs and support custom separator decrypt | Antigravity (agy) (Gemini 4 Neon (High)) | 1 Commit (`154fd08`) | [Jump to Entry #2](#entry-2) |
 | Entry #1 | 2026-12-01T19:44:21Z | Port fetch-logos to macOS with Apple pixelmark, native config, and test coverage | Antigravity (agy) (Gemini 4 Neon (High)) | 1 Commit (`38221ec`) | [Jump to Entry #1](#entry-1) |
@@ -154,5 +155,54 @@ Rewrote `README.md` and added a visually verified macOS terminal showcase screen
   - `python3 -B -m unittest -v tests/test_suite.py` — `Ran 30 tests in 6.722s — OK`.
   - Visual inspection of `assets/macos-preview.png` — verified clean alignment, color swatches, banner typography, and zero personal data.
 - **Breaking Changes / Side Effects:** None. Documentation and preview asset changes only.
+
+---
+
+<a id="entry-4"></a>
+## [Entry #4] 2026-12-20T21:36:23Z — Fix O/Y Wordmark Residue on IM7, Add 2x Retina HiDPI Mode & 4 New 800x800 Logos
+
+- **Date & Exact Timestamp:** `2026-12-20T21:36:23Z`
+- **Executed By Agent:** `Antigravity (agy)` | Model: `Gemini Neon (High)`
+- **Category:** `Fixed`
+- **Status:** `committed`
+- **Tier:** `full`
+- **Commits Made in This Specific Work:** `1 Commit (`51c2d66`)`
+  - Commit `51c2d66` (`2026-12-20T21:36:23Z`): `fix(pixelmark): erase OMARCHY cleanly on IM7, add 2x Retina HiDPI mode, and ship 4 new 800x800 logos`
+- **Files Touched Summary:** `10 files changed, 150 insertions(+), 55 deletions(-)`
+
+### 1. In-Depth Executive Summary of Work
+
+All 14 reveal logos on non-Omarchy distros (macOS, Arch, CachyOS, NixOS) were rendering with leftover `O` and `Y` characters flanking the replaced distro wordmark (e.g., `OMACOSY` instead of `MACOS`). Root-cause diagnosis revealed that ImageMagick 7 ignores `-compose Copy` on MVG `-draw "rectangle ..."` calls when erasing transparent PNG regions, turning the wordmark erase pass in `_ensure_reveal_frames()` and `_ensure_preview_frame()` into a silent no-op.
+
+This change fixes the erase pass permanently with an ImageMagick 6 & 7 compatible `-compose DstOut -composite` helper (`_erase_wordmark_box`), upgrades Kitty/Ghostty rendering to crisp 2× Retina HiDPI (`up to 960px` mapped via `c=/r=` cell dimensions, `Catrom` resampling, `PIXELMARK_HIRES=0|1`), bumps the frame cache version to `v10`, and adds 4 brand-new high-res `800×800` monochrome 16-bit pixel-art logos (`phoenix`, `astro`, `kraken`, `anubis` — expanding the collection from 16 to 20 modes).
+
+### 2. Exhaustive Change-by-Change & File Breakdown
+
+- **`bin/pixelmark`** (`+89 / -49`):
+  - **Functions / Classes / Symbols Modified:** `PHOENIX_SRC`, `ASTRO_SRC`, `KRAKEN_SRC`, `ANUBIS_SRC`, `MODES`, `PICK_ITEMS`, `set_logo_mode`, `_to_sixel`, `_kitty_image`, `_kitty_hires_px`, `_erase_wordmark_box`, `_theme_remap`, `_cache_key`, `_ensure_hand_frames`, `_ensure_reveal_frames`, `REVEAL_SPECS`, `_ensure_preview_frame`, `_sixel_decrypt`, `pick`.
+  - **Detailed Breakdown of Changes:** Replaced both broken `-compose Copy -fill none -draw rectangle` calls with `_erase_wordmark_box()` (`-compose DstOut -composite`), bumped cache key tag `v9 → v10` (incorporating optional `c×r` geometry), added optional `cols`/`rows` cell-sizing parameters to `_kitty_image()` + `_kitty_hires_px()` 2× Retina HiDPI rendering (up to `960px`), switched `_theme_remap()` resize to `-filter Catrom`, and wired 4 new `800×800` reveal specs with exact glowing eye / visor lens coordinates.
+  - **Reason & Technical Impact:** Completely eliminates `O`/`Y` (`OMACOSY`) residue on all 20 logos across ImageMagick 6 and 7, delivers noticeably sharper Retina rendering in Ghostty/Kitty, and expands the logo roster to 20 modes.
+- **`assets/cyber-phoenix.png`** (`new, 141 KB`), **`assets/cyber-astronaut.png`** (`new, 107 KB`), **`assets/cyber-kraken.png`** (`new, 136 KB`), **`assets/cyber-anubis.png`** (`new, 107 KB`):
+  - **Detailed Breakdown of Changes:** Four brand-new `800×800` pure 8-bit grayscale 16-bit pixel-art logos on `#000000` with clean bottom margin, crisp monochrome side ornaments, and authentic `OMARCHY` wordmark cleanly erasable for macOS/Arch/CachyOS/NixOS.
+  - **Reason & Technical Impact:** Adds 4 high-resolution retro-cyber themes matching the existing visual language.
+- **`assets/header.png`** (`updated, 336 KB`):
+  - **Detailed Breakdown of Changes:** Rebuilt 5×4 20-logo high-res showcase gallery reflecting all fixed `MACOS` logos + the 4 new designs.
+- **`shell/fastfetch.sh`** (`+1 / -1`) & **`shell/fastfetch.fish`** (`+1 / -1`):
+  - **Detailed Breakdown of Changes:** Added `phoenix|firebird|astro|astronaut|cosmonaut|space|kraken|leviathan|octopus|squid|anubis|jackal|pharaoh` dispatch aliases.
+- **`README.md`** (`+7 / -2`):
+  - **Detailed Breakdown of Changes:** Documented 20 logo modes, the 4 new 800×800 hi-res modes, and `PIXELMARK_HIRES=0|1`.
+- **`tests/test_suite.py`** (`+52 / -2`):
+  - **Functions / Classes / Symbols Modified:** `test_pick_non_interactive_lists_all_modes`, `test_erase_wordmark_box_clears_omarchy_and_hires_new_modes`.
+  - **Detailed Breakdown of Changes:** Added regression test verifying `_erase_wordmark_box` zeroes 100% of alpha inside `erase_box` on IM6/IM7, verifying Kitty `c=/r=` HiDPI headers, and verifying all 4 new modes render cleanly on `macos`.
+
+### 3. Verification & System Impact
+
+- **Tests & Commands Run:**
+  - `python3 -B -m unittest -v tests/test_suite.py` — `Ran 31 tests in 5.138s — OK`.
+  - Full 20-logo `720×720` macOS Kitty pipeline contact sheet visual inspection — verified zero `O`/`Y` leftovers across all 20 logos and exact glowing red eye / visor lens alignment on `phoenix`, `astro`, `kraken`, `anubis`.
+  - `./install.sh macos` — synced local install cleanly while preserving user's modified `~/.config/fastfetch/config.jsonc` (SHA-256 identical before/after) and purged stale `v9` cache.
+  - `python3 ~/.agents/skills/detailed-changelog/scripts/changelog.py lint` — verified Entry #4 integrity.
+- **Breaking Changes / Side Effects:**
+  - Cache key bumped to `v10`; first render of each mode rebuilds crisp 2× HiDPI frames automatically. Existing user configs and aliases remain 100% compatible.
 
 ---
