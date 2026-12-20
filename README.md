@@ -93,7 +93,7 @@ cp ~/.config/fastfetch/config.jsonc.pre-fetch-logos.bak ~/.config/fastfetch/conf
 
 ## Customizing Logo Colors on macOS (`palette.toml`)
 
-On Omarchy Linux, logos adapt automatically to the active Omarchy theme. On **macOS** (and Arch/CachyOS/NixOS), create `~/.config/fastfetch/palette.toml` to tint all 20 logos to match your terminal:
+On Omarchy Linux, logos adapt automatically to the active Omarchy theme. On **macOS** (and Arch/CachyOS/NixOS), create `~/.config/fastfetch/palette.toml` to tint all 21 logos to match your terminal:
 
 ```toml
 background = "#0d1117"
@@ -118,7 +118,7 @@ bright_red = "#fb7185"
 ```bash
 fastfetch           # run active animated logo
 fastfetch -list     # interactive 2-column picker with live preview (↑/↓/←/→, Enter)
-fastfetch toggle    # cycle through all 20 logos
+fastfetch toggle    # cycle through all 21 logos
 fastfetch hand      # Hand of Code
 fastfetch ghost     # Ghost Grid
 fastfetch noir      # Noir Operator
@@ -138,6 +138,7 @@ fastfetch phoenix   # Cyber Phoenix (800×800 hi-res)
 fastfetch astro     # Void Astronaut (800×800 hi-res)
 fastfetch kraken    # Abyssal Kraken (800×800 hi-res)
 fastfetch anubis    # Cyber Anubis (800×800 hi-res)
+fastfetch anime     # Cyber Anime Girl (800×800 hi-res, pure artwork, no text)
 fastfetch macos     # Apple / OS pixel mark (aliases: apple, mark, omarchy)
 fastfetch default   # Stock fastfetch default (without uninstalling)
 ```

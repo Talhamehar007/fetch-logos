@@ -53,6 +53,7 @@ PHOENIX_SRC = ASSETS_DIR / "cyber-phoenix.png"
 ASTRO_SRC = ASSETS_DIR / "cyber-astronaut.png"
 KRAKEN_SRC = ASSETS_DIR / "cyber-kraken.png"
 ANUBIS_SRC = ASSETS_DIR / "cyber-anubis.png"
+ANIME_SRC = ASSETS_DIR / "cyber-anime.png"
 MARKS_DIR = ASSETS_DIR / "marks"
 
 DISTRO_WORDS = {
@@ -271,7 +272,7 @@ RIGHT = " ▕🮇🮈▐🮉🮊🮋█"
 CSI = re.compile(r"\x1b\[([0-9;?]*)([A-Za-z])")
 G_JUMP = re.compile(r"\x1b\[(\d*)G")
 GLYPHS = "0123456789abcdef░▒▓/_-:"
-MODES = ["hand", "ghost", "noir", "giant", "reaper", "samurai", "wolf", "dragon", "crt", "ufo", "marine", "sentinel", "cyberpunk", "eye", "occult", "phoenix", "astro", "kraken", "anubis", "mark"]
+MODES = ["hand", "ghost", "noir", "giant", "reaper", "samurai", "wolf", "dragon", "crt", "ufo", "marine", "sentinel", "cyberpunk", "eye", "occult", "phoenix", "astro", "kraken", "anubis", "anime", "mark"]
 PICK_ITEMS = [
     ("hand", "Hand of Code"),
     ("ghost", "Ghost Grid"),
@@ -292,6 +293,7 @@ PICK_ITEMS = [
     ("astro", "Void Astronaut"),
     ("kraken", "Abyssal Kraken"),
     ("anubis", "Cyber Anubis"),
+    ("anime", "Cyber Anime (No Text)"),
     ("mark", "Distro pixel mark"),
     ("default", "Stock fastfetch default"),
 ]
@@ -721,6 +723,8 @@ def set_logo_mode(mode):
         m = "kraken"
     elif mode in ("anubis", "jackal", "pharaoh"):
         m = "anubis"
+    elif mode in ("anime", "girl", "waifu", "cyber-girl"):
+        m = "anime"
     else:
         m = "hand"
     MODE_FILE.parent.mkdir(parents=True, exist_ok=True)
@@ -1179,9 +1183,12 @@ def _ensure_reveal_frames(kind, src_path, erase_box, draw_box, eyes, direction, 
                 effective_src = stamped
 
             _theme_remap(effective_src, full_bg, img_px, t, transparent_bg=True)
-            _erase_wordmark_box(full_bg, body_bg, img_px, erase_box)
+            if erase_box is not None:
+                _erase_wordmark_box(full_bg, body_bg, img_px, erase_box)
+            else:
+                shutil.copy2(full_bg, body_bg)
 
-            if distro != "omarchy":
+            if distro != "omarchy" and draw_box is not None:
                 shutil.copy2(body_bg, full_bg)
                 _draw_distro_wordmark(full_bg, draw_box, DISTRO_WORDS[distro], img_px, t)
 
@@ -1356,6 +1363,7 @@ REVEAL_SPECS = {
     "astro": (ASTRO_SRC, (0.210, 0.790, 0.775, 0.935), (0.220, 0.780, 0.785, 0.920), ("lens", ((0.415, 0.655, 0.185, 0.395),)), "down"),
     "kraken": (KRAKEN_SRC, (0.210, 0.790, 0.775, 0.935), (0.220, 0.780, 0.785, 0.920), ((0.432, 0.568), 0.342, 0.011), "up"),
     "anubis": (ANUBIS_SRC, (0.210, 0.790, 0.775, 0.935), (0.220, 0.780, 0.785, 0.920), ((0.438, 0.562), 0.352, 0.010), "center"),
+    "anime": (ANIME_SRC, None, None, None, "up"),
 }
 
 
@@ -1430,7 +1438,7 @@ def _ensure_preview_frame(kind, img_px, t, cols=None, rows=None):
                 _stamp_giant_chest(GIANT_BLANK_SRC, stamped, distro)
                 effective_src = stamped
             _theme_remap(effective_src, full_bg, img_px, t, transparent_bg=True)
-            if distro != "omarchy":
+            if distro != "omarchy" and erase_box is not None and draw_box is not None:
                 _erase_wordmark_box(full_bg, full_bg, img_px, erase_box)
                 _draw_distro_wordmark(full_bg, draw_box, DISTRO_WORDS[distro], img_px, t)
             if eyes and eyes[0] == "lens":

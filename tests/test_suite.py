@@ -413,12 +413,12 @@ class TestPixelmarkUnit(unittest.TestCase):
             self.assertEqual((Path(td) / ".config/fastfetch/logo-mode").read_text().strip(), "hand")
 
     def test_pick_non_interactive_lists_all_modes(self):
-        """'pixelmark pick' works cleanly non-interactively and lists all 20 modes + default."""
+        """'pixelmark pick' works cleanly non-interactively and lists all 21 modes + default."""
         with tempfile.TemporaryDirectory() as td:
             env = dict(os.environ, HOME=td)
             r = subprocess.run([sys.executable, str(PM_PATH), "pick"], env=env, capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stderr)
-            for name in ("hand", "reaper", "samurai", "wolf", "dragon", "crt", "ufo", "marine", "sentinel", "cyberpunk", "eye", "occult", "phoenix", "astro", "kraken", "anubis", "omarchy", "default"):
+            for name in ("hand", "reaper", "samurai", "wolf", "dragon", "crt", "ufo", "marine", "sentinel", "cyberpunk", "eye", "occult", "phoenix", "astro", "kraken", "anubis", "anime", "omarchy", "default"):
                 self.assertIn(name, r.stdout)
 
     def test_erase_wordmark_box_clears_omarchy_and_hires_new_modes(self):
@@ -456,7 +456,7 @@ class TestPixelmarkUnit(unittest.TestCase):
                 self.pm.CACHE_ROOT = tmp / "cache"
                 self.pm.GRAPHICS = "kitty"
                 os.environ["PIXELMARK_DISTRO"] = "macos"
-                for m in ("phoenix", "astro", "kraken", "anubis"):
+                for m in ("phoenix", "astro", "kraken", "anubis", "anime"):
                     sp = orig_specs[m]
                     self.pm.REVEAL_SPECS[m] = (REPO / "assets" / sp[0].name, sp[1], sp[2], sp[3], sp[4])
                     frame = self.pm._ensure_preview_frame(m, 200, dict(self.pm.DEFAULT_THEME), cols=20, rows=10)
